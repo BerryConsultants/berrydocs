@@ -26,7 +26,7 @@ A design report can be generated for the following design types:
 - Phase 2 and Phase 3 (Core) designs with continuous, dichotomous, ordinal, time-to-event and multiple endpoints.
 - Enrichment designs with continuous, dichotomous and time-to-event endpoints.
 - Platform Trial designs with continuous and dichotomous endpoints.
-- N-CRM dose escalation designs.
+- N-CRM and 2D-CRM dose escalation designs.
 
 For other design types (e.g. Staged designs and the other dose escalation designs), the "Design Report" button is not displayed.
 
@@ -69,6 +69,23 @@ The report contains the following sections:
 All scenarios that have been simulated are included in the report. If the design uses design variants, the report describes the variant of the selected row of simulation results.
 
 The report does not contain any graphs; these can be added from the FACTS GUI as described [below](#suggested-steps-after-generating-the-report).
+
+### Design reports for 2D-CRM designs {#sec-dr-2dcrm}
+
+The report of a 2D-CRM design has the same six sections, describing a trial of combinations of doses of two drugs:
+
+- **Introduction**: the endpoint, the toxicity bands, the maximum sample size and cohort size, the doses of each drug and which dose combinations are available. A combination that is excluded on the "Exclude" tab is shown with the reason for its exclusion (toxic, above a toxic combination, ineffective, below an ineffective combination, or not available).
+- **Statistical Modeling**: the five parameter dose-toxicity model, the transformed dose strengths of each drug, the prior distributions, any prior toxicity data and, if it is used, the overdose control rule.
+- **Study Design**: the run-in, the dose escalation rules, the stopping criteria and how the MTT is selected at the end of the trial. The text follows the run-in scheme and the escalation scheme selected in the design.
+- **Simulation Scenarios**: the true probability of toxicity of each dose combination in each scenario. For a profile entered on the "Parametric" tab, the parameters the toxicity rates were generated from are listed as well.
+- **Operating Characteristics**: for each scenario, the overall results, the proportion of simulations in which the selected MTT lies in each toxicity band, and the proportions of simulations that stopped because all combinations were too toxic, stopped early because the stopping rules were met, or reached the maximum sample size. These are followed by the results for each dose combination: the proportion of simulations selecting it as an MTT, the mean number of subjects allocated to it, the mean number of toxicities observed on it and its mean fitted toxicity rate.
+- **Computational Details**: the date and time of the simulations, the MCMC settings and the random number seeds used.
+
+Values that are given for each dose combination are shown as a grid laid out like the corresponding tables in FACTS: one column for each dose of the first drug, and one row for each dose of the second drug with its highest dose in the top row.
+
+::: {.callout-note}
+The names of the drugs and of their doses, the reason for each exclusion and the parameters of parametric profiles are written to the results folder when the design is simulated with FACTS 8.2 or later. If the report is generated from results that were simulated with an earlier version of FACTS, the drugs are called "Drug 1" and "Drug 2", the doses are identified by their strengths, excluded combinations are shown without a reason and the parameters of parametric profiles are left out. Simulate the design again to include them.
+:::
 
 ### Location of the generated Word file
 
