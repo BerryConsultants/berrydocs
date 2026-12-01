@@ -24,11 +24,12 @@ The Design Report Generator creates a Microsoft Word document describing the des
 A design report can be generated for the following design types:
 
 - Phase 2 and Phase 3 (Core) designs with continuous, dichotomous, ordinal, time-to-event and multiple endpoints.
+- Staged designs with continuous, dichotomous, ordinal, time-to-event and multiple endpoints (from FACTS 8.2 onwards).
 - Enrichment designs with continuous, dichotomous and time-to-event endpoints.
 - Platform Trial designs with continuous and dichotomous endpoints.
-- N-CRM and 2D-CRM dose escalation designs.
+- N-CRM and 2D-CRM dose escalation designs (2D-CRM from FACTS 8.2 onwards).
 
-For other design types (e.g. Staged designs and the other dose escalation designs), the "Design Report" button is not displayed.
+For other design types (the other dose escalation designs), the "Design Report" button is not displayed.
 
 # Using the Design Report Generator from FACTS
 
@@ -86,6 +87,20 @@ Values that are given for each dose combination are shown as a grid laid out lik
 ::: {.callout-note}
 The names of the drugs and of their doses, the reason for each exclusion and the parameters of parametric profiles are written to the results folder when the design is simulated with FACTS 8.2 or later. If the report is generated from results that were simulated with an earlier version of FACTS, the drugs are called "Drug 1" and "Drug 2", the doses are identified by their strengths, excluded combinations are shown without a reason and the parameters of parametric profiles are left out. Simulate the design again to include them.
 :::
+
+### Design reports for Staged designs {#sec-dr-staged}
+
+A Staged design is two FACTS Core designs run one after the other: Stage 1, then Stage 2 on the arms selected at the end of Stage 1. Its report therefore describes each stage in the same way as the report of a Core design with the same endpoint, together with the parts of the design that are specific to Staged designs. It contains the following sections:
+
+- **Introduction**: as for a Core design, followed by "Trial Stages", which gives the maximum sample size of each stage and of the trial as a whole (and the event limits of a time-to-event design) and the timing of the stages.
+- **Stage 1 Statistical Modeling**: the statistical models and priors used in Stage 1, and the quantities of interest of the design.
+- **Stage 1 Design**: the timing of the Stage 1 interim analyses, the Stage 1 allocation, the criteria for stopping for futility or for expected success and for graduating to Stage 2 at an interim, and the final evaluation criteria.
+- **Transition from Stage 1 to Stage 2**: the arm selection rules, which Stage 1 data is used in the Stage 2 analyses, and when Stage 2 starts.
+- **Stage 2 Statistical Modeling**: only the parts of the Stage 2 model that differ from Stage 1 are described. If Stage 2 uses the same model as Stage 1, the report says so.
+- **Stage 2 Design**: the timing of the Stage 2 interim analyses, the Stage 2 allocation for each number of arms that can be selected, and the Stage 2 decision criteria.
+- **Simulation Scenarios**: the virtual subject response, accrual and dropout profiles that make up the simulated scenarios.
+- **Operating Characteristics**: for each scenario, the overall results of the trial, the Stage 1 outcomes, the arms selected for Stage 2, the Stage 1 complete data analysis (if the design performs one), and the outcomes of the trial as a whole. An "Example Transition" table shows the transition of the first simulated trial of each scenario: its Stage 1 outcome, the arms carried forward, and the sample size, allocation and start time of its Stage 2.
+- **Computational Details**: the date and time of the simulations, the MCMC settings and the random number seeds used.
 
 ### Location of the generated Word file
 

@@ -532,11 +532,13 @@ includes in Stage 2:
     until each Stage 2 analysis, unless they have had an event or
     dropped out. The Stage 2 analyses can then include events that
     happen after the end of the Stage 1 follow-up, which the Stage 1
-    complete data analysis counts as censored. Note that if Stage 1
-    completes and graduates to stage 2 at the final evaluation (after
-    all S1 subjects have been fully followed up) then all Stage 1
-    subjects are complete and are not be further followed up in Stage 2,
-    even if they have not yet had an event.
+    complete data analysis counts as censored. This applies however
+    Stage 1 graduates. In particular, if Stage 1 graduates to Stage 2
+    at its final evaluation (Late Graduation, after all Stage 1
+    subjects have completed the Stage 1 follow-up), the Stage 1
+    subjects who have not yet had an event are still followed up in
+    Stage 2, so the Stage 2 analyses can include more Stage 1 events
+    than the Stage 1 final evaluation did.
 
 If Stage 1 uses "Max follow-up per subject", Stage 1 subjects included
 in Stage 2 always keep the Stage 1 maximum. Their follow-up is not
@@ -947,6 +949,15 @@ Staged Design:
     However if the Stage 1 data is included in full, or included in full
     and pooled then data from completed subjects on a dropped arm
     ***are*** included in Stage 2.
+
+-   Unless "Continue follow up if arm dropped" has been selected, the
+    follow-up of subjects on a dropped arm ends when the arm is dropped.
+    This still holds when their data is included in Stage 2: the Stage 2
+    analyses use the data these subjects had when their arm was dropped,
+    whichever Stage 2 follow-up rules are used. In a time-to-event
+    design, a subject on a dropped arm who had not had an event when
+    the arm was dropped is censored at that time in the Stage 2
+    analyses.
 
 -   If a Subject is on an arm that is dropped, and then the Study stops
     for Success/Futility the subject only continues to be followed up if
@@ -1786,6 +1797,14 @@ simulation tab see [the Core Design Simulation tab documentation](./core/simulat
 
 The most prominent different in Stage Design is that there are now two
 sets of results -- first stage and second stage.
+
+As in FACTS Core, once a scenario has been simulated the "Design Report"
+button generates a Microsoft Word document describing the design and its
+simulated operating characteristics. From FACTS 8.2 onwards this is
+available for Staged designs: the report describes both stages and the
+transition between them, see
+[Design reports for Staged designs](./dr.qmd#sec-dr-staged) in the Design
+Report User Guide.
 
 Additionally, the acronyms CD and DS are commonly used in the Simulation
 output for the staged engine.
