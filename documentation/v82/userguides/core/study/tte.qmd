@@ -39,7 +39,13 @@ response, or precursor event is a positive or negative outcome
 for the subject (this is used in the comparison with the CSD --
 not in the relation between the predictor and the final event,
 that is solely down to the parameters entered on the virtual
-subject response tabs). For continuous or dichotomous
+subject response tabs). If the predictor is a precursor event (a
+time-to-event predictor), it always has the same direction as the
+final endpoint: its events indicate failure if the final endpoint's
+events indicate failure, and response if they indicate response. The
+predictor's selection is then set from
+["Events indicate"](#events-indicate) below, shown with the note
+"(same as the final endpoint)", and cannot be changed separately. For continuous or dichotomous
 predictors, the user specifies after what time (weeks after
 randomization) the predictor is observed. For all predictors a
 clinically significant difference can be specified which can be
@@ -92,6 +98,12 @@ overall amount of exposure is maximized.
 ### Events indicate
 
 Whether an event indicates a success (time to recovery) or a failure (death or progression) for a subject. The value specified here also dictates the direction of frequentist tests and predictive probabilities.
+
+If the design includes a time-to-event predictor, this is also the direction of the predictor's events: FACTS does not support a design in which final endpoint events indicate failure and predictor events indicate response, or the reverse. Changing this selection changes the predictor's direction with it.
+
+::: {.callout-note}
+A design saved with an earlier version of FACTS can have a time-to-event predictor whose direction differs from the final endpoint's. When such a design is opened, FACTS displays a "Predictor direction changed" warning, sets the predictor's direction to that of the final endpoint and reverses the default predictor QOI. No other QOI is changed, so the predictor's priors and any QOIs and decision criteria that use the predictor should be reviewed before running simulations. The FACTS command line and FLFLL leave such a design as it was saved and report a design validation error: open the design in FACTS, review it and save it before running it from the command line.
+:::
 
 ### Recruit subjects
 

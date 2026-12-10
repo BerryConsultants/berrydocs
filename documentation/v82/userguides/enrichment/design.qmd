@@ -271,6 +271,23 @@ weaker the borrowing (closer to separate analysis). The weaker the prior
 on tau, the more the posterior value of tau is determined by the spread
 of the control means in that cluster.
 
+The model is a Dirichlet Process mixture. Each cluster $c$ has its
+own mean $\mu_{c}$ and standard deviation $\tau_{c}$, drawn from the
+priors specified for Mu and tau:
+$\mu_{c}\sim N\left( \mu_{0},\tau_{0}^{2} \right)$ and
+$\tau_{c}^{2}\sim IG\left( \alpha_{0},\beta_{0} \right)$. The
+control response of a group $g$ that belongs to cluster $c$ has the prior
+$\gamma_{g}\sim N\left( \mu_{c},\tau_{c}^{2} \right)$, so each
+group is shrunk towards the mean of its own cluster, and groups in
+different clusters do not borrow from each other. The cluster that
+each group belongs to is not fixed: it is sampled at every MCMC
+iteration (using Algorithm 8 of Neal, 2000, with 4 auxiliary
+clusters). A group joins an existing cluster with probability
+proportional to the number of other groups in that cluster and to
+how well its control response fits the cluster, or starts a new cluster with
+probability proportional to the Dirichlet Process parameter α and to
+how well its control response fits a cluster drawn from the priors.
+
 The “Dp scale parameter” is the Dirichlet Process parameter ‘α’.
 The larger the value of ‘α’ the more process tends to place
 groups in new clusters – so there is less borrowing, in experiments
@@ -659,6 +676,23 @@ weaker the borrowing (closer to separate analysis). The weaker the prior
 on tau, the more the posterior value of tau is determined by the spread
 of the control means in that cluster.
 
+The model is a Dirichlet Process mixture. Each cluster $c$ has its
+own mean $\mu_{c}$ and standard deviation $\tau_{c}$, drawn from the
+priors specified for Mu and tau:
+$\mu_{c}\sim N\left( \mu_{0},\tau_{0}^{2} \right)$ and
+$\tau_{c}^{2}\sim IG\left( \alpha_{0},\beta_{0} \right)$. The
+treatment effect of a group $g$ that belongs to cluster $c$ has the prior
+$\theta_{g}\sim N\left( \mu_{c},\tau_{c}^{2} \right)$, so each
+group is shrunk towards the mean of its own cluster, and groups in
+different clusters do not borrow from each other. The cluster that
+each group belongs to is not fixed: it is sampled at every MCMC
+iteration (using Algorithm 8 of Neal, 2000, with 4 auxiliary
+clusters). A group joins an existing cluster with probability
+proportional to the number of other groups in that cluster and to
+how well its treatment effect fits the cluster, or starts a new cluster with
+probability proportional to the Dirichlet Process parameter α and to
+how well its treatment effect fits a cluster drawn from the priors.
+
 The “Dp scale parameter” is the Dirichlet Process parameter ‘α’.
 The larger the value of ‘α’ the more process tends to place
 groups in new clusters – so there is less borrowing, in experiments
@@ -881,6 +915,23 @@ smaller and stronger the prior is on tau the greater the borrowing,
 weaker the borrowing (closer to separate analysis). The weaker the prior
 on tau, the more the posterior value of tau is determined by the spread
 of the control means in that cluster.
+
+The model is a Dirichlet Process mixture. Each cluster $c$ has its
+own mean $\mu_{c}$ and standard deviation $\tau_{c}$, drawn from the
+priors specified for Mu and tau:
+$\mu_{c}\sim N\left( \mu_{0},\tau_{0}^{2} \right)$ and
+$\tau_{c}^{2}\sim IG\left( \alpha_{0},\beta_{0} \right)$. The
+log hazard ratio of a group $g$ that belongs to cluster $c$ has the prior
+$\theta_{g}\sim N\left( \mu_{c},\tau_{c}^{2} \right)$, so each
+group is shrunk towards the mean of its own cluster, and groups in
+different clusters do not borrow from each other. The cluster that
+each group belongs to is not fixed: it is sampled at every MCMC
+iteration (using Algorithm 8 of Neal, 2000, with 4 auxiliary
+clusters). A group joins an existing cluster with probability
+proportional to the number of other groups in that cluster and to
+how well its log hazard ratio fits the cluster, or starts a new cluster with
+probability proportional to the Dirichlet Process parameter α and to
+how well its log hazard ratio fits a cluster drawn from the priors.
 
 The “Dp scale parameter” is the Dirichlet Process parameter ‘α’.
 The larger the value of ‘α’ the more process tends to place
