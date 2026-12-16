@@ -27,9 +27,9 @@ A design report can be generated for the following design types:
 - Staged designs with continuous, dichotomous, ordinal, time-to-event and multiple endpoints (from FACTS 8.2 onwards).
 - Enrichment designs with continuous, dichotomous and time-to-event endpoints.
 - Platform Trial designs with continuous and dichotomous endpoints.
-- N-CRM and 2D-CRM dose escalation designs (2D-CRM from FACTS 8.2 onwards).
+- N-CRM, 2D-CRM and rule-based (3+3, mTPI, mTPI-2, i3+3 and BOIN) dose escalation designs (2D-CRM and rule-based designs from FACTS 8.2 onwards).
 
-For other design types (the other dose escalation designs), the "Design Report" button is not displayed.
+For other design types, the "Design Report" button is not displayed.
 
 # Using the Design Report Generator from FACTS
 
@@ -86,6 +86,20 @@ Values that are given for each dose combination are shown as a grid laid out lik
 
 ::: {.callout-note}
 The names of the drugs and of their doses, the reason for each exclusion and the parameters of parametric profiles are written to the results folder when the design is simulated with FACTS 8.2 or later. If the report is generated from results that were simulated with an earlier version of FACTS, the drugs are called "Drug 1" and "Drug 2", the doses are identified by their strengths, excluded combinations are shown without a reason and the parameters of parametric profiles are left out. Simulate the design again to include them.
+:::
+
+### Design reports for rule-based dose escalation designs {#sec-dr-rulebased}
+
+The report of a rule-based dose escalation design (3+3, mTPI, mTPI-2, i3+3 and BOIN) has five sections. It has no Statistical Modeling section, as these designs take their decisions by rule and do not fit a dose-toxicity model across the doses during dose escalation.
+
+- **Introduction**: the method used and its reference, the primary endpoint, the enrollment and the doses.
+- **Study Design**: for mTPI, mTPI-2, i3+3 and BOIN designs, the dose escalation, the decision rule of the method, the overdose control, the restrictions on dose changes, the stopping criteria and the selection of the MTD. A decision table gives, for each number of subjects that can be treated at a dose, the numbers of DLTs that lead to each decision: escalate, stay, de-escalate, or de-escalate and do not return to the dose. For 3+3 designs, the dose escalation rules, the final validation cohort (if the design has one) and the stopping criteria. If the design has an expansion cohort, it is described as well.
+- **Simulation Scenarios**: the true DLT rate of each dose in each profile. Profiles that take their subject outcomes from an external file are listed by name, as they have no true DLT rates.
+- **Operating Characteristics**: for each scenario, the overall results (the number of simulations, the mean and 80th percentile of the sample size, the mean proportion of subjects with a DLT and the mean true DLT rate of the doses the subjects were allocated to), the proportion of trials selecting each dose as the MTD, and the proportions of trials that stopped because all doses were too toxic (not reported for 3+3 designs), stopped early, or reached the maximum number of cohorts. For mTPI, mTPI-2, i3+3 and BOIN designs a further table shows the proportion of trials in which the true DLT rate of the selected MTD is below, in or above the target interval. These are followed by the results for each dose: its true DLT rate, the proportion of trials selecting it as the MTD, the mean number of subjects allocated to it, the mean number of DLTs observed at it and (except for 3+3 designs) the mean of its fitted DLT rate at the end of the trial.
+- **Computational Details**: the date and time of the simulations, the random number seeds used and the number of simulations.
+
+::: {.callout-note}
+If the design has an expansion cohort, the results in the report are those at the end of the trial with the expansion cohort included: its subjects are counted in the sample size and in the numbers of subjects and DLTs, and the MTD is given with the outcomes of the expansion cohort taken into account. The report says so at the start of the Operating Characteristics section.
 :::
 
 ### Design reports for Staged designs {#sec-dr-staged}
