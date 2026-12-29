@@ -37,7 +37,9 @@ modify:
     start of the trial).
 
 Ramp up/ramp down define simple linear increase/decreases in mean
-recruitment rate from the start to the end of the ramp. Note that
+recruitment rate from the start to the end of the ramp. The rate is constant within
+each week, at its value at the start of the week. A region with a ramp up therefore recruits no
+subjects in its first week. Note that
 simulation of accrual is probabilistic, but ramp downs are defined in
 terms of time, so even if ramp downs are planned so that at the average
 accrual rate they will occur as the trial reaches cap, there is a risk
@@ -159,6 +161,11 @@ is equal to:
 
 $$\pi_{D} = 1 - \prod_{v = 1}^{V}{(1 - \pi_{v})}$$
 
+The time of a dropout is halfway between the last visit made and the first
+visit missed. The subject is treated as a dropout in the analysis from the
+time that the first missed visit is due. Until then the subject is treated like any other
+subject in follow-up.
+
 FACTS first simulates each subject's complete response data at every
 visit. It then simulates the subject's dropout time separately. The
 dropout time depends only on the subject's arm. It does not depend on
@@ -189,6 +196,7 @@ hazard rate for simulating dropouts is constant over time, but varies by dose.
 When specifying "Dropouts per Dose per Visit," the probability of dropping out
 between visits (not the hazard rate) is specified for each visit. This is
 the same way that dropouts are specified for continuous and dichotomous trials.
+The dropout times between two visits are simulated with the constant hazard rate that gives the specified probability.
 Additionally, the post-final visit dropout rate is specified as a hazard rate
 moving forward. If the subject does not drop out before the final visit they
 have an exponentially simulated dropout time after that final visit.
@@ -209,5 +217,7 @@ Similarly, if a subject drops out of the study before they would have observed
 a predictor endpoint or a primary analysis event, then that event is never
 known to the simulation because the subject's follow-up is truncated at
 dropout time.
+
+A subject who reaches the maximum follow-up without an event is censored, but does not count as a dropout.
 
 :::

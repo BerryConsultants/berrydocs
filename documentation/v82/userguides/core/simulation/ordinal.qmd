@@ -1641,7 +1641,7 @@ InterimNumber.
 | LastInterimNumber | 1 | ✔ | | The index of the last interim performed the index of the interim immediately before the final interim (index '999'). Note this is not necessarily the interim when the trial stopped if the design includes follow-up after stopping. |
 | #Subjects | 1 | ✔ | ✔ | The number of subjects recruited in the simulation. |
 | Outcome | 1 | ✔ | ✔ | A flag categorizing final study outcome:<br>1 = Early success<br>2 = Late success<br>3 = Late futility<br>4 = Early futility<br>5 = Success to futility flip-flop<br>6 = Futility to success flip-flop<br>7 = Inconclusive<br>In the weeks file this is -9999 on every row except the final analysis. |
-| Early Success Time | 1 | ✔ | ✔ | This is the time to the early success decision (-9999 if there was no early success decision). The from the start of the trial to the interim where the early success conditions were first met. It does not include the subsequent follow up time. |
+| Early Success Time | 1 | ✔ | ✔ | This is the time to the early success decision (-9999 if there was no early success decision). It is measured from the start of the trial to the interim where the early success conditions were first met. It does not include the subsequent follow up time. |
 | Alloc \<Dose\> | D | ✔ | ✔ | The number of subjects allocated to each arm. |
 | Pr(Alloc) \<Dose\> | D | ✔ | ✔ | The probability of allocation to the different arms following the interim. |
 | Mean resp \<Dose\> | D | ✔ | ✔ | The posterior mean of a quantity summarizing each treatment arm. If cumulative logistic modeling is used, this is the log odds ratio.  If Dirichlet modeling is used, this is the expected utility. |
@@ -1656,7 +1656,7 @@ InterimNumber.
 | Raw Log OR \<Dose\> | D | ✔ | ✔ | The log odds ratio of each treatment arm relative to the control arm (zero for control), estimated by fitting a frequentist proportional odds model to the observed outcome counts of the two arms (unadjusted by any dose response modeling). Zero if either arm has no observed outcomes. |
 | SE Raw Log OR \<Dose\> | D | ✔ | ✔ | The standard error of the raw log odds ratio above (zero for control, -9999 if either arm has no observed outcomes). |
 | Complete \<Dose\> | D | ✔ | ✔ | The number of completed subjects on each treatment arm at the time of the analysis. |
-| Complete Information \<Dose\> | D | ✔ | ✔ | The number of subject who count as complete for the purposes of timing interims -- whether complete or opportunity to complete and at which visit is as defined on the Interims tab. If interims are by enrolment then CompleteInformation is the number of subjects that have completed -- final endpoint data is available. |
+| Complete Information \<Dose\> | D | ✔ | ✔ | The amount of information on each arm, in the units used to define the interims. If interims are defined by subjects enrolled, or there are no interims, this is the number of subjects enrolled on the arm. Otherwise it is the number of subjects on the arm that are complete, or have had the opportunity to complete, at the visit specified on the Interims tab. |
 | #Dropouts \<Dose\> \<Visit\> | D * V | ✔ | ✔ | The number of subjects dropped out on each treatment arm and each visit. |
 | Mean P \<Dose\> \<Outcome\> | D * K |  ✔ | ✔ | Posterior mean of the probability of each ordinal outcome for each arm |
 | SD P \<Dose\> \<Outcome\> | D * K |  ✔ | ✔ | Posterior SD of the probability of each ordinal outcome for each arm |
@@ -1683,7 +1683,7 @@ design. The columns are grouped in the following order:
 | Target Probabilities | The probability of being the target for each QOI for each dose. |
 | Decision QOIs | The value of the decision QOI at the target. |
 | Success Futile | A flag for each QOI decision criteria indicating if the decision QOI was evaluated and compared to a threshold at the interim (weeks file) or final analysis (simulation file). The flag value is -1 if the decision QOI was not evaluated, 0 if it did not meet the threshold and 1 if it did. |
-| Success / Futile Combined | Flags indicating if the interim or final analysis determined success or futility taking all the factors defined for Success/Futility into account: 0 if the conditions were not met, 1 it the conditions were met. If success and futility conditions have been defined that are not mutually exclusive and both sets of combined conditions are met, FACTS will pick one of the outcomes as met but not the other. In order to discourage defining Success and Futility rules that can both be true FACTS does not guarantee which outcome will be selected. |
+| Success / Futile Combined | Flags indicating if the interim or final analysis determined success or futility taking all the factors defined for Success/Futility into account: 0 if the conditions were not met, 1 if the conditions were met. If success and futility conditions have been defined that are not mutually exclusive and both sets of combined conditions are met, If both are met, the futility flag is set and the success flag is not. It is best to define success and futility rules that cannot both be true. |
 
 Each posterior probability, predictive probability, p-value and target
 probability QOI has one column per dose, followed by one extra column,

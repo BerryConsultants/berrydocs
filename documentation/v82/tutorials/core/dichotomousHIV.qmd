@@ -486,9 +486,17 @@ On this tab we specify the interim analyses criteria for early stopping of accru
 
 Stop early for futility if there are at least 100 subjects randomized and the dose most likely to be the maximum effective dose has a probability of success in phase 3 of \< 15%. We also require that at least 50 subjects have been enrolled on the selected maximum effective dose.
 
-Select the following parameters
+To use the numbers of subjects in the rules, go to the Quantities of Interest tab and:
 
-- Select Futility Criteria
+- add the operational QOI "Number enrolled"
+
+- add two decision QOIs that use it: one evaluated at "Combined across all arms", and one evaluated at Greatest Pr(Max).
+
+Then, on the Success/Futility Criteria tab, check "Enable advanced features" so that a rule can have more than one criterion (see [Specifying a Rule](../../userguides/core/design/successfutility.qmd#specifying-a-rule)), and select the following parameters
+
+- Select Early Futility Criteria
+
+- A futility rule starts as an OR group. Here all of the criteria have to be met, so select the group and click "Switch AND/OR" to make it an AND group.
 
 - Add a QOI
 
@@ -498,11 +506,21 @@ Select the following parameters
 
   - Set Threshold 0.15
 
-- Set Minimum Information Required to be 100 total subjects enrolled.
+- Add a second QOI, for the total number of subjects enrolled
 
-- Set the Evaluation Dose to be Greatest Pr(Max)
+  - Num. Enrolled; d=Combined across all arms
 
-  - Set the Minimum Number of Subjects Enrolled to be 50, this is the minimum number of subjects on the arm with the greatest probability of being the maximum arm.
+  - Set Condition \>=
+
+  - Set Threshold 100
+
+- Add a third QOI, for the number of subjects on the arm with the greatest probability of being the maximum arm
+
+  - Num. Enrolled; d=Greatest Pr(Max)
+
+  - Set Condition \>=
+
+  - Set Threshold 50
 
 ![](dichotomousHIVattachments/media/image30.png)
 
@@ -510,7 +528,7 @@ Stop early for success if there are at least 100 subjects randomized and the dos
 
 Select the following parameters
 
-- Select Success Criteria
+- Select Early Success Criteria. A success rule starts as an AND group, which is what we need here.
 
 - Add a QOI
 
@@ -520,11 +538,11 @@ Select the following parameters
 
   - Set Threshold 0.95
 
-- Set Minimum Information Required to be 100 total subjects enrolled
+- Add the same two criteria on the number of subjects as for futility
 
-- Set the Evaluation Dose to be Greatest Pr(Max)
+  - Num. Enrolled; d=Combined across all arms, with Condition \>= and Threshold 100
 
-  - Set the Minimum Number of Subjects Enrolled to be 50, this is the minimum number of subjects on the arm with the greatest probability of being the maximum arm.
+  - Num. Enrolled; d=Greatest Pr(Max), with Condition \>= and Threshold 50
 
 ![](dichotomousHIVattachments/media/image31.png)
 

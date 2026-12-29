@@ -40,8 +40,20 @@ To include dropouts in the longitudinal analysis, on the Design >
 Dose Response tab select “Bayesian multiple imputation from post
 baseline.”
 
-First, data from subjects with both intermediate and final observations is
-used to estimate the parameters of whatever longitudinal imputation model has been selected.
+First, the observed data are
+used to estimate the parameters of whatever longitudinal imputation model has been selected. Which subjects are used depends on the model:
+
+-   The Linear Regression, Kernel Density, Beta Binomial and Logistic Regression models use only
+    subjects with both intermediate and final observations.
+
+-   The Time Course Hierarchical and ITP models use all the observed visits of all subjects,
+    including subjects who are still in follow-up or have dropped out.
+
+-   The Restricted Markov model uses every observed step from one visit to the next that starts in the stable state,
+    whether or not the subject has a final observation.
+
+Final values that were set for dropouts by a [missing data option](../design/doseresponse.qmd#handling-missing-data)
+(such as BOCF or LOCF) are never used to estimate the longitudinal model.
 
 ![Toy dataset demonstrating imputation - highlighting subjects with complete observations.](../coreUGattachments/CoreUserGuide/media/image36.png){#fig-longdatacomp}
 
@@ -49,9 +61,10 @@ Subjects with missing final data have final data sampled from the
 posterior distribution of the longitudinal model given the
 subjects most recent intermediate visit (or in some models, all their
 available intermediate visit data). Subjects with no final or
-intermediate data have final data sampled from the posterior
-distribution of the dose response model given the dose arm the subject
-was allocated to.
+intermediate data are left out of the analysis. (This is equivalent to
+sampling their final data from the posterior distribution of the dose
+response model for their arm.) The exception is the LOCF model with a continuous endpoint, which
+[carries the baseline forward](continuous.qmd#locf-last-observation-carried-forward) if baseline is included.
 
 ![Toy dataset demonstrating imputation - highlighting subjects that are imputed.](../coreUGattachments/CoreUserGuide/media/image37.png){#fig-longdataimp}
 
@@ -59,7 +72,7 @@ Once every randomized subject has either a real known final endpoint or an imput
 
 ![Toy dataset demonstrating imputation - highlighting the final observation for each subject.](../coreUGattachments/CoreUserGuide/media/image38.png){#fig-longdatafinal}
 
-This impute-then-fit-dose-response process is built into the MCMC estimation sampling loop. Each time we draw a new set of parameters from the longitudinal model they are used to impute the final endpoint of incomplete subjects. These subjects then inform the dose response model. Then we get a new sample from the longitudinal model and so on. The longitudinal models, with <span class="custom-tooltip"> one exception <span class="tooltip-text">The ITP model uses the current state of the dose response models in its imputation.</span> </span>, are not conditioned on the dose response models.
+This impute-then-fit-dose-response process is built into the MCMC estimation sampling loop. Each time we draw a new set of parameters from the longitudinal model they are used to impute the final endpoint of incomplete subjects. These subjects then inform the dose response model. Then we get a new sample from the longitudinal model and so on. The longitudinal models, with <span class="custom-tooltip"> one exception <span class="tooltip-text">The Time Course Hierarchical model uses the current dose response estimate of the subject's arm. The ITP model has its own estimate of the mean of each arm, and does not use the dose response model.</span> </span>, are not conditioned on the dose response models.
 
 The missing final endpoint values are imputed with the
 uncertainty in the longitudinal model, and, as a result, the dose response model is estimated including both the uncertainty in the longitudinal model and the usual uncertainty in its parameters.
@@ -69,6 +82,13 @@ rough guide, if it at some early interims > 5% of the data being
 analyzed will be imputed, a value in the range 2 to 10 is recommended to
 avoid underestimating the uncertainty. A higher number should be used
 the greater the proportion of imputed data.
+
+No minimum number of completed subjects is needed before final values are imputed. If none of the
+subjects in a [model instance](#how-many-longitudinal-models) has completed, the parameters of the longitudinal model are sampled from their priors, and
+subjects with intermediate data have their final values imputed from those. (The Kernel Density model has no priors, see
+[here](continuous.qmd#kernel-density) for what it does instead.) At an early interim, very wide priors lead to imputed
+values that are very variable, which also increases the estimate of the variability of the endpoint. Priors that
+are too narrow act as if they were real data. This is most relevant if each arm has its own model instance.
 
 A similar procedure is used when imputing event times based on a
 predictor endpoint in FACTS Core Time-to-Event.

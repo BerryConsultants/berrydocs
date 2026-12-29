@@ -452,6 +452,9 @@ If a cap is on events in S1, the events cap is respected for Stage
 exceeded on S1 subjects during Stage 2. This will be reflected in
 the Stage 2 results, the master-patients and s2-patients data files.
 
+Events on Stage 1 subjects that are included in Stage 2 count toward the maximum number of events
+in Stage 2 if they happen after the Arm selection analysis. Their earlier events do not count.
+
 If the cap is on overall events and there is no cap on S1, then S1
 may complete when the overall event cap is reached, so there is no
 further data to collect in Stage 2.
@@ -807,6 +810,15 @@ different stages:
         comparison of that arm with Control (or, if there is no Control
         arm, on that arm alone).
 
+    -   If Stage 1 data is included in full, included for the kept arms, or
+        pooled, and the test type of the QoI is Bonferroni, then the
+        adjustment is for the number of arms that the QoI assumes are
+        taken into Stage 2, not for the number of treatment arms in
+        Stage 1. For a predictive probability, each p-value is
+        multiplied by this number. For a conditional power, the alpha is
+        divided by it. The Dunnett test type is not available for
+        "Stage 2 Future".
+
     -   If Stage 1 data is not used in Stage 2, the calculation uses the
         Stage 2 subjects alone. For each posterior sample, FACTS
         calculates the probability that the Stage 2 comparison will be
@@ -833,6 +845,20 @@ different stages:
         pooled option the Stage 1 data from the other treatment arms is
         pooled with the arm. For the "kept arms" option, the calculation
         for each arm assumes that the arm is kept.
+
+    For time-to-event designs the calculation is made separately for each arm:
+
+    -   Stage 2 is always assumed to have one treatment arm and Control. The
+        sample size, the maximum number of events and the allocation ratio are those for one arm
+        in the Stage 2 design, and are limited by the overall maximum number of
+        subjects.
+
+    -   For each posterior sample, the arrival times of the Stage 2 subjects are
+        simulated using the accrual model in the QoI, and their event
+        times using the sampled control hazard rates and hazard ratio. The test is
+        carried out on the simulated Stage 2 analysis population, including the Stage 1 data
+        that the design includes in Stage 2. The predictive probability is the
+        proportion of samples in which it is successful.
 
 -   When defining decision QOIs for use in Stage 2, and only one or two
     arms are being selected for inclusion in Stage 2 it is not
@@ -920,17 +946,24 @@ who are not complete. Checking this option enables three further options:
 
     c.  No delay
 
-2.  Request an additional analysis of the Stage 1 data after all Stage 1
-    subjects are complete. This is referred to as a Complete Data Analysis (CDA). This CDA would be assessed using the final evaluation criteria.
+2.  Specify the Stage 1 output after an early graduation. At most one of these
+    two options can be selected:
 
-    a.  If a CDA is requested, by default the output of the Stage 1
-        patients data will be as at the Stage 1 CDA. If instead you want
-        the patients data to be output as it was at the Stage 2 arm selection
-        analysis, select the "Censor s1-patientsXXXX data as at arm
-        selection" option.
+    a.  "Perform Stage 1 complete data analysis" requests an additional
+        analysis of the Stage 1 data after all Stage 1 subjects are
+        complete. This is referred to as a Complete Data Analysis (CDA). This CDA would be assessed using the final evaluation criteria.
+        The s1-patientsNNNNN.csv files then contain the data as at the CDA.
+
+    b.  "Censor s1-patientsXXXX data at dose selection" is only available if
+        a CDA is not requested. If it is checked, the s1-patientsNNNNN.csv files contain
+        the data as they were at the Stage 2 arm selection analysis. If it is not checked,
+        they contain the complete follow-up of the Stage 1 subjects, even though there
+        is no analysis of the complete data. This option only
+        changes the output files. It has no effect on the Stage 1 data that are
+        passed to Stage 2.
 
 3.  On the "Transitions \> Data Inclusion" tab it will be possible to
-    select from various options to use Stage 1 data in the Stage 1
+    select from various options to use Stage 1 data in the Stage 2
     analysis. If "continue follow-up after interim graduation" is not
     checked only the "not used" option will be available.
 
@@ -1043,7 +1076,7 @@ analysis in Stage 1 and successfully chooses at least 1 active arm to carry forw
 analysis in Stage 1, but no active arms meet the criteria for moving to Stage 2. In this case, Stage 2 is considered "Null" and is not performed.
 
 11\. Late Graduation, None Selected
-: Early Graduation, None Selected is achieved if and only if the trial enrolls to the maximum Stage 1 sample size, collects full follow-up on all Stage 1 subjects, graduates at the Stage 1 final analysis, but no active arms meet the criteria for moving to Stage 2. In this case, Stage 2 is considered "Null" and is not performed.
+: Late Graduation, None Selected is achieved if and only if the trial enrolls to the maximum Stage 1 sample size, collects full follow-up on all Stage 1 subjects, graduates at the Stage 1 final analysis, but no active arms meet the criteria for moving to Stage 2. In this case, Stage 2 is considered "Null" and is not performed.
 
 #### Outcomes Specific to the Complete Data Analysis
 
@@ -1059,7 +1092,7 @@ analysis in Stage 1, and meets Stage 1 final futility criteria at the complete d
 
 16\. Early Graduation, Complete Data Analysis Success
 : Early Graduation, Complete Data Analysis Success is achieved if and only if the trial graduates at an interim
-analysis in Stage 1, and meets Stage 1 final futility criteria at the complete data analysis after full follow-up on subjects accrued during Stage 1 is collected.
+analysis in Stage 1, and meets Stage 1 final success criteria at the complete data analysis after full follow-up on subjects accrued during Stage 1 is collected.
 
 17\. Early Graduation, Complete Data Analysis Inconclusive
 : Early Graduation, Complete Data Analysis Inconclusive is achieved if and only if the trial graduates at an interim
@@ -1069,7 +1102,7 @@ Decisions 15, 16, and 17 are unique to the complete data analysis, and cannot oc
 
 ### Creating Decision Criteria
 
-As in FACTS Core, each decision can be specified in the following
+[As in FACTS Core](./core/design/successfutility.qmd#specifying-a-rule), each decision can be specified in the following
 manner:
 
 1.  First the decision is enabled / disabled if that outcome can /
@@ -1078,26 +1111,27 @@ manner:
 2.  Secondly the "Decision QoI" to base the decision on, the direction
     of comparison, and the threshold to compare against are specified.
 
-3.  Multiple "Decision QoI"s with their own comparisons may be specified
-    as well as whether the test is for them all to be met (the criteria
-    combined by AND) or for any one of them to be met (the criteria
-    combined by OR).
+3.  If "Enable advanced features" is checked, multiple "Decision QoI"s with their own comparisons may be specified.
+    They are combined in groups. An AND group requires all of its members to be met, and an OR group
+    requires at least one of its members to be met. A group can contain other groups.
 
-4.  Finally, a minimum amount of information can be specified -- either
-    overall or on a specific arm. The nature of the information --
-    Subjects Enrolled, Subjects Complete, or Subjects with the
-    Opportunity to Complete is the same as has been selected on the
-    Interim tab to define interim timings.
+4.  To require a minimum amount of information before a decision can be made, add a
+    "Decision QoI" that is based on an operational QoI, such as the number of subjects enrolled or complete, to an AND
+    group with the other criteria. See
+    [Requiring a minimum amount of information](./core/design/successfutility.qmd#requiring-a-minimum-amount-of-information).
+
+If Arm Dropping is used in Stage 1, then
+[Evaluate Arm Dropping](./core/design/successfutility.qmd#evaluate-arm-dropping) also
+works in the same way as in FACTS Core.
 
 ![The Success/Futility/Graduation Criteria tab at an interim analysis. Both early futility and early graduation can be achieved at this interim.](./stagedUGattachments/media/image12.png){#fig-succfutilgradointerim}
 
 Specifying the Stage 1 Design's Final Evaluation criteria is slightly different in staged than the Final Evaluation tab in Core:
 
-1.  There are no minimum information criteria, because it's the final
-    evaluation no further information will be gathered.
+1.  There is no "Evaluate Arm Dropping" option, because no further subjects will be enrolled in Stage 1.
 
 2.  There are no graduation criteria. Graduation is the automatic decision if neither
-    te Final Success Criteria or Final Futility Criteria are met.
+    the Final Success Criteria or Final Futility Criteria are met.
 
 ![The Success/Futility/Graduation Criteria tab at the Stage 1 Final Evaluation. No Success Criteria has been provided, so any trial that does not meet the Futility Criteria will graduate to Stage 2.](./stagedUGattachments/media/image13.png){#fig-succfutilgradfinal}
 
@@ -1286,7 +1320,8 @@ These rules comprise:
     criteria, and only those meeting the criteria will be selected as
     candidates. Multiple criteria may be specified, and the user selects
     whether these are combined with a logical 'AND" or a logical 'OR".
-    If no filtering criteria are specified then all the undecided arms
+    If no filtering criteria are to be specified, leave the criteria
+    combined with a logical 'AND'. Then all the undecided arms
     are candidates.
 
 6.  If the already decided arms plus the candidates sum to more than the
@@ -1354,8 +1389,8 @@ FACTS, the lowest dose 'wins'. Thus, if "keep one from each group" is
 being used and all the doses in a group are tied on the QOI criterion,
 the lowest dose in the group will be selected. If "keep one group" is
 being used and the representative doses of the groups are tied on the
-QOI criterion, then the group with the lowest representative dose will
-be selected.
+QOI criterion, then the first of the tied groups in the Group Builder will
+be selected (Group A before Group B, and so on).
 
 :::
 
@@ -1784,7 +1819,7 @@ and then does not meet the Stage 2 final success or final futility criteria.
 analysis in Stage 1, but when selecting treatments to carry forward into Stage 2, no treatment arms satisfy the required Transition criteria. In this case, Stage 2 is considered "Null" and is not performed.
 
 11\. Stage 1 Late Graduation, Dose Selection Unsuccessful
-: Stage 1 Early Graduation, Dose Selection Unsuccessful is achieved if and only if the the trial enrolls to the maximum Stage 1 sample size, collects full follow-up on all Stage 1 subjects, graduates at the Stage 1 final analysis, but when selecting treatments to carry forward into Stage 2, no treatment arms satisfy the required Transition criteria. In this case, Stage 2 is considered "Null" and is not performed.
+: Stage 1 Late Graduation, Dose Selection Unsuccessful is achieved if and only if the trial enrolls to the maximum Stage 1 sample size, collects full follow-up on all Stage 1 subjects, graduates at the Stage 1 final analysis, but when selecting treatments to carry forward into Stage 2, no treatment arms satisfy the required Transition criteria. In this case, Stage 2 is considered "Null" and is not performed.
 
 40\. Stage 1 Graduation, Max sample size reached
 : Stage 1 Graduation, Max sample size reached is achieved if and only if the trial graduates at a Stage 1 analysis, but the calculated Stage 2 sample size is 0. In this case, Stage 2 is considered "Null" and is not performed.
@@ -2448,7 +2483,9 @@ selection is actually occurring). If no arm selection is taking place or
 if there is no delay in performing a Arm selection following the
 decision to graduate, then the analysis is of exactly the same data as
 that of the analysis before it, the estimates will differ however from
-the preceding analysis just due to MCMC sampling differences.
+the preceding analysis just due to MCMC sampling differences. For a
+time-to-event endpoint the model is not run again if follow-up stops at the
+decision, and the estimates are the same as those of the preceding analysis.
 
 ### Additional columns in Stage 1 results files
 
@@ -2666,14 +2703,15 @@ a patients file for FACTS Core. See the [continuous/dichotomous](./core/simulati
 
 The contents of the patients files reflect the following principles:
 
--   s1-patients -- contain the data at the furthest point in time that
-    any analysis is done.  So if the CDA (Complete Data Analysis) option
-    is checked, s1 always has the data associated with the 1000 line. If
-    it isn\'t checked, it\'s whatever data is associated with the 999
-    line.
+-   s1-patients -- after an early graduation with follow-up, contains the
+    complete follow-up of the Stage 1 subjects, whether or not a CDA
+    (Complete Data Analysis) is performed.
 
-    -   Unless 'no censoring is checked' in which case s1-patients has
-        the same data as if a CDA had not been carried out.
+    -   The exception is when "Censor s1-patientsXXXX data at dose
+        selection" is checked, which is only possible without a CDA. Then s1-patients has the data
+        associated with the arm selection analysis (the 999 line).
+
+    -   In all other cases s1-patients has the data as at the last Stage 1 analysis.
 
 -   s2-patients -- contains the data associated with the Stage 2 999 analysis
     (i.e. with all appropriate Stage 1 inclusions, arm-relabelling, etc.)

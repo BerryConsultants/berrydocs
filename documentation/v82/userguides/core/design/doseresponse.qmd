@@ -171,6 +171,17 @@ treatment arm $d$.
 
 When the primary endpoint is time-to-event, the response rate on the control arm, $\lambda$, is estimated and $\theta_d$ for $d\in \{1,2,\ldots,D\}$ is the log hazard of the response rate of each treatment arm compared to the control arm, so $\theta_0\equiv 0$.
 
+By default, the control arm is included in the dose-response model as a dose whose $\theta_0$ is fixed at 0. The
+fitted curve then starts at 0 at the control arm, so the model has no free intercept: the prior for the response at
+dose strength 0 (or for the initial dose, in the NDLM models) is not used and cannot be entered. If "Exclude from dose-response model" is checked,
+the dose-response model is fitted to the experimental arms only. The intercept, or the first experimental dose in the NDLM models, is then
+estimated with its own prior. The control arm is always excluded in the Independent Dose and Hierarchical models, and always
+included in the U-Shaped and Plateau models. The control hazard rate itself is always modeled on the
+[Hazard Model](hazardmodel.qmd) tab.
+
+In the models that ask for a direction of the response, "increasing" and "decreasing" refer to the log hazard
+ratio. Choose "decreasing" if higher doses are expected to reduce the event rate.
+
 ## Ordinal
 
 If the response is ordinal and the user has selected cumulative logistic modeling, $\theta_d$ is 
@@ -178,8 +189,14 @@ the log odds ratio for arm $d$ compared to the control arm.  The control arm par
 
 If the user has selected independent Dirichlet modeling, then there is no parameter $\theta_d$.  
 
-As of the initial release of the FACTS Ordinal Engine, the control arm is never included in the dose-response model, 
-and two-dimensional models are not supported.  
+By default, the control arm is included in the dose-response model as a dose whose $\theta_0$ is fixed at 0. The
+fitted curve then starts at 0 at the control arm, so the model has no free intercept: the prior for the response at
+dose strength 0 (or for the initial dose, in the NDLM models) is not used and cannot be entered. If "Exclude from dose-response model" is checked,
+the dose-response model is fitted to the experimental arms only. The intercept, or the first experimental dose in the NDLM models, is then
+estimated with its own prior. The control arm is always excluded in the Independent Dose and Hierarchical models, and always
+included in the U-Shaped and Plateau models.
+
+Two-dimensional models are not supported.  
 
 The prior distribution for the control arm probabilities is
 $$ (p^0_1, p^0_2, \ldots p^0_K) \sim \mbox{Dirichlet}\left( a^0_1, a^0_2, \ldots, a^0_K \right) $$
@@ -374,26 +391,16 @@ $$\theta_{d'} \sim N\left(\mu_{d'},\tau^2_{d'}\right)$$
 
 and
 
-$$\theta_d \sim N^+\left(\theta_{d-1},\tau^2_{d-1}\right) \mbox{ for } d = d', \ldots, D,$$
+$$\theta_d = \theta_{d-1} + \delta_d, \quad \delta_d \sim N^+\left(0,\tau^2_{d-1}\right) \mbox{ for } d = d'+1, \ldots, D,$$
 where $\tau_{d-1}^2$ is defined as in the NDLM, and
-$X \sim \text{N}^+(\mu, \sigma^2)$ refers to a positive
-truncated normal distribution with density function:
-
-$$f_{X}(x) = \frac{1 - \Phi\left( - \frac{\mu}{\sigma} \right)}{\sqrt{2\pi}\sigma}\exp\left\{ - \frac{1}{2\sigma^{2}}(x - \mu)^{2} \right\} \text{ for } x>0$$
+$\text{N}^+(0, \sigma^2)$ refers to a normal distribution with mean 0 and variance $\sigma^2$
+that is restricted to positive values.
 
 The result of this dose-response model is that the curve is
 monotonically increasing, in that $\theta_d>\theta_{d-1}$.
 
-The monotonically decreasing NDLM is similar except:
-$$\theta_d \sim N^-\left(\theta_{d-1},\tau^2_{d-1}\right) \mbox{ for } d = d', \ldots, D,$$
-
-where $X \sim \text{N}^-(\mu, \sigma^2)$ refers to a negative
-truncated normal distribution:
-
-$$f_{X}(x) = \frac{\Phi\left( - \frac{\mu}{\sigma} \right)}{\sqrt{2\pi}\sigma}\exp\left\{ - \frac{1}{2\sigma^{2}}(x - \mu)^{2} \right\} \text{ for } x<0$$
-
-The result of this dose-response model is that the curve is
-monotonically decreasing, in that
+In the monotonically decreasing NDLM the $\delta_d$ are restricted to
+negative values instead, so that the curve is monotonically decreasing, in that
 $\theta_d<\theta_{d-1}$.
 
 ## Second Order NDLM
@@ -413,7 +420,7 @@ $$\theta_{d'} \sim N\left(\mu_{0},\tau^2_{0}\right)$$
 where $\mu_0$ and $\tau_0^2$ are specified
 directly in FACTS.
 
-In the case of a time-to-event endpoint, the initial dose $d'$ is the control arm, and has a $\theta_{d'}= 0$ by definition, so no prior distribution is needed.
+For a time-to-event or ordinal endpoint, if the control arm is included in the dose response model then it is the initial dose $d'$, and has $\theta_{d'}= 0$ by definition, so no prior distribution is needed. If the control arm is excluded from the dose response model, the initial dose is the first experimental dose, and it has the prior above.
 
 The prior distribution for the dose response for the dose directly after
 the initial dose is specified on the difference between the $d'$ and
@@ -696,6 +703,7 @@ The parameters of the model are described below:
     that the model starts increasing at low doses.
 
 2.  $\theta_0$ represents the zero-strength dose response. Its prior is: $$\theta_0 \sim \text{N}(\mu_0, \sigma_0^2)$$
+    For a time-to-event or ordinal endpoint, $\theta_0$ is fixed at 0 and has no prior.
 
 3.  $\delta$ represents the maximal change in response from the zero-strength
     dose. It is restricted to be positive, and has a prior of: $$\delta \sim \text{N}^+(\mu_\delta, \sigma_\delta^2)$$
@@ -735,6 +743,9 @@ The parameters of the model are described below:
     $10^{-1}$ and $10^{1}$. The prior on $\beta$ is:
     $$\beta \sim \text{LN}^*(\mu_\beta, \sigma_\beta^2)$$
 
+The prior means and SDs that are entered for $\alpha$ and $\beta$ are the mean and SD of $\alpha$ and $\beta$ themselves, before
+the truncation, not of their logarithms. The means must be greater than 0.
+
 The U-shaped model has seven free parameters, and thus it is inadvisable
 to use such a model for dose-finding trial designs that contain only a
 few dose levels. When a small number of doses are available, it may help
@@ -748,7 +759,7 @@ deviations in the priors.
 The plateau model is a special case of the U-shaped model, in which
 $p_{width}=\infty$. That is, there is no return to
 baseline for high doses. This model eliminates three parameters from the U-Shaped model,
-since $p_{width}$, $w_{width}$, and $\beta$ are not used. See the figure below to see an example dose response
+since $p_{width}$, $w_{width}$, and $\beta$ are not used. The prior for $\alpha$ is entered, and $\alpha$ is restricted, in the same way as in the U-Shaped model. See the figure below to see an example dose response
 model for the plateau model that mimics the beginning of the U-Shaped
 model above.
 
@@ -1057,6 +1068,13 @@ be needed as input from the GUI:
 
 $$\theta_{1,1} \sim \text{N}(\mu_1, \tau_1^2)$$
 
+### Initial combination
+
+"Initial Combination" selects the treatment combination that is given the Normal prior above ($\theta_{0,0}$
+or $\theta_{1,1}$). It lists all the combinations that are in the model. Normally, select the combination with the lowest level of
+both factors. If another combination is selected, that combination has the Normal prior in addition to the smoothing
+from its neighbors, and the lowest combination has no prior of its own.
+
 ![2D NDLM Dose Response model specification page.](../coreUGattachments/CoreUserGuide/media/image32.png){#fig-2dndlm}
 
 # Baseline Adjusted Dose Response Models (Continuous Only)
@@ -1071,6 +1089,13 @@ where $Z$ is the standardized baseline value $\left(Z=\frac{X-\bar X}{s_x}\right
 
 The baseline adjustment model uses a normal prior for $\beta$ for which the user
 enters a mean and standard deviation.
+
+$\bar X$ and $s_x$ are the mean and standard deviation of the baseline values of all the subjects
+enrolled at the time of the analysis, on all the arms. $\theta_d$ is therefore the mean response of a subject with an
+average baseline, and $\beta$ is the change in the mean response for a baseline value that is 1 standard deviation
+higher. The prior for $\beta$ should be chosen on the scale of the response. The default, a mean of 0 and a standard deviation of 1,
+is narrow if the SD of the response is much greater than 1. The baseline adjustment is not used by the longitudinal models when missing final
+values are imputed.
 
 :::{.callout-tip}
 ## Technical Note
@@ -1087,7 +1112,7 @@ If the values of $c$ and $s$ used in the baseline adjustment are the same as the
 
 # Control and Comparator Priors
 
-For <span class="custom-tooltip"> most <span class="tooltip-text">All continuous and dichotomous models except the U-shaped and Plateau models.</span> </span> dose response models the control arm can be modeled either as part of the dose response model or separately. If it is modeled separately, it may have a simple user
+For <span class="custom-tooltip"> most <span class="tooltip-text">All continuous and dichotomous models except the U-shaped, Plateau and Independent Beta-Binomial models.</span> </span> dose response models the control arm can be modeled either as part of the dose response model or separately. If it is modeled separately, it may have a simple user
 specified Normal prior or a “historical” prior. A historical prior in
 FACTS is a hierarchical prior that models the response on control as
 coming from a distribution that also contains trial outcomes from external historical studies.
@@ -1098,6 +1123,9 @@ specified Normal prior or a “historical” prior. In a time-to-event
 design that uses the
 [Cox proportional hazards model](./hazardmodel.qmd), the historical
 prior is not available for the active comparator.
+
+In the Independent Beta-Binomial model every arm, including the control and the active comparator, has a Beta prior, and
+historical priors are not available.
 
 When a user specified Normal prior is used, the user specifies the mean
 and standard deviation of the prior normal distribution for
@@ -1140,9 +1168,16 @@ this can be done by decreasing the sample size by a percentage. For
 dichotomous, both the number of responders and the number of subjects
 would be decreased by a percentage. For time-to-event, multiplying the
 number of events and the exposure by the same fraction will reduce the
-information in the study without changing the reported hazard rate.
+information in the study without changing the reported hazard rate. The
+number of events has to be a whole number.
 
 ![The Hierarchical Priors tab for a continuous study when both the Control and Active Comparator are given hierarchical priors.](../coreUGattachments/CoreUserGuide/media/image34.png){#fig-hierarchicalpriors}
+
+For a continuous endpoint, the current trial and all the historical studies are assumed to have the
+same residual SD $\sigma$. The SDs entered for the historical studies are used together with the data in the trial to
+estimate $\sigma$, which applies to all the arms. If the SDs in the historical studies differ from the SD
+expected in the trial, this affects the precision of the estimates on every arm. Down-weighting a historical study also reduces
+its influence on $\sigma$.
 
 The hierarchical models for the control or active comparator rates are
 very similar across the endpoints. They are briefly described below.
@@ -1153,7 +1188,7 @@ very similar across the endpoints. They are briefly described below.
 The model used for incorporating data from previous trials is as
 follows:
 
-$$\theta_{0t} \sim \text{N}(\mu_0, \tau_0^2) \text{ for } \tau=0,1,2,\ldots,T$$
+$$\theta_{0t} \sim \text{N}(\mu_0, \tau_0^2) \text{ for } t=0,1,2,\ldots,T$$
 where $\theta_{0t}$ is the mean for the control arm in trial $t$
 ($t=0$ for the current trial and $t=1,2,\ldots,T$ for previous trials).
 A user needs to specify appropriate priors for the hyper-parameters:
@@ -1166,7 +1201,7 @@ $$\tau_0^2 \sim \text{IG}(a_0, b_0)$$
 The model used for incorporating data from previous trials is as
 follows:
 
-$$\theta_{0t} \sim \text{N}(\mu_0, \tau_0^2) \text{ for } \tau=0,1,2,\ldots,T$$
+$$\theta_{0t} \sim \text{N}(\mu_0, \tau_0^2) \text{ for } t=0,1,2,\ldots,T$$
 where $\theta_{0t}$ is the log-odds for the control arm in trial
 $t$ ($t=0$ for the current trial; $t=1,2,\ldots,T$ for previous
 trials). A user needs to specify appropriate priors for the hyper-parameters:
@@ -1176,7 +1211,7 @@ $$\tau_0^2 \sim \text{IG}(a_0, b_0)$$
 
 The prior distributions for the hyper-parameters of the hierarchical
 model. The hyper-parameters are the mean and standard deviation of
-Normal distribution for the log hazard ratios of the event rates of the
+Normal distribution for the log-odds of the response rates of the
 historical studies and the current study.
 
 ### Time-to-Event
@@ -1212,11 +1247,27 @@ the hazard rate for the current control arm, and thus the prior on
 $\lambda_s$ from the main dose response may be used as the prior
 for $\lambda_s$.
 
+For the Active Comparator arm, the historical studies are modeled by the
+log hazard ratio $\phi_t$ of their comparator arm relative to the control arm of the
+current trial. The hazard rate in segment $s$ of historical study $t$ is
+$\lambda_s\exp(\phi_t)$, and
+
+$$\theta_{AC}, \phi_1, \ldots, \phi_T \sim \text{N}(\mu_{AC}, \tau_{AC}^2)$$
+
+where $\theta_{AC}$ is the log hazard ratio of the Active Comparator arm
+in the current trial. Unlike $\gamma_0$ for the control arm, $\theta_{AC}$ is estimated.
+The prior mean of $\mu_{AC}$ should therefore be the log hazard ratio that
+is expected for the comparator compared to control. As the historical
+comparator data depend on $\lambda_s$, they also have some influence
+on the estimate of the control hazard rate.
+
 :::
 
 ### Setting Priors for Hierarchical Model Hyper Parameters
 
 Unless the intent is to add information that is not included in the historic studies, the hyper parameters can and should be set so that they are ‘weak’ priors, centered on the expected values.
+
+The default prior for Mu has a mean of 0 and a small SD (1 for a continuous endpoint, and 0.2 on the log-odds scale for a dichotomous endpoint). It is informative, and should be replaced.
 
 In this case the following would be reasonable:
 
@@ -1467,13 +1518,18 @@ as known with the following options:
 
 2.  LOCF (continuous or dichotomous, requires longitudinal data be
     present) – All dropouts are assumed to have a final endpoint equal
-    to their last observed visit value. If no post-baseline visits are
-    available, but the subject has a baseline visit value, then the
-    baseline values is carried forward to their final endpoint.
+    to their last observed post-baseline visit value. Dropouts with no
+    post-baseline visit are not given a value by this option, even if they
+    have a baseline value.
 
 3.  Missing is failure (dichotomous only) – All dropouts are assumed to
     be failures (which may be coded as 0 or 1 depending on whether a
     response is considered a success).
+
+4.  Missing data is imputed as worst ordinal value (ordinal only) – All
+    dropouts are assumed to have the worst ordinal outcome: the lowest
+    ordinal index if a higher ordinal index is improvement, otherwise
+    the highest.
 
 Subjects who are imputed in this pre-processing step have final endpoint
 values known and used for the purposes of estimating the dose response
@@ -1487,6 +1543,16 @@ who have not reached their final endpoint but are still continuing in
 the study) will have their final endpoints multiply imputed using
 Bayesian Multiple Imputation, described in the [Longitudinal Modeling](#longitudinalModeling) section.
 
+There is no longitudinal model for an ordinal endpoint. The alternative
+to imputing the worst ordinal value is therefore “Missing data is
+ignored”: dropouts are left out of the analysis. With either option,
+subjects who are still in follow-up at an interim are left out of the
+analysis until their final outcome is observed.
+
+At an interim, a subject is treated as a dropout from the date of the first
+visit that they missed. The option that is selected then gives them a final
+endpoint value straight away, before the date their final visit would have been.
+
 Generally, patients with “no data” do not affect the posterior
 distribution, and thus are omitted from the analysis. However, one must
 take into account a subject can have no visit data but still have “data”
@@ -1496,7 +1562,8 @@ recorded, then the subject still supplies information through the
 dropout imputation (similarly for BOCF). However, if LOCF is selected
 and no visit data is available, there remains no information on the
 subject to be used for the LOCF dropout imputation, and thus these
-subjects are omitted from the analysis. All subjects are
+subjects are omitted from the analysis (unless the longitudinal model is also LOCF and baseline is included, in which case the
+longitudinal model carries the baseline forward). All subjects are
 included if they either 1) have some visit data available, or 2) are
 dropouts before visit 1 with sufficient information to impute their
 final endpoint with this pre-processing step.

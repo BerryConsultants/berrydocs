@@ -151,15 +151,18 @@ first visit value with.
 
 $f_{t}$
 : the fraction of the final mean response $\mu_{j}$ seen at
-visit $t$. Values can lie outside the range 0-1.
+visit $t$. Values must be greater than 0, can be greater than 1, and must be 1 at the final visit.
 
-$\varphi_{t}^{2}$
+$\varphi_{t}$
 : the fraction of the final standard deviation (SD)
-that will be observed at this visit. Values must be $>0$. An additional
-element of noise at visit $t$ is sampled so that in combination with
-the noise carried forward from visit $t - 1$, the overall variance in
-observations at visit $t$ will have this fraction of the final
-variance.
+that will be observed at this visit. Values must be $>0$, and 1 at the final visit. The
+variance of the observations at visit $t$ is $\varphi_{t}^{2}$ times the final variance. For
+example, a value of 0.5 gives half the SD and a quarter of the variance. An additional
+element of noise at visit $t$ is sampled so that, in combination with
+the noise carried forward from visit $t - 1$, the observations have this variance.
+
+In the Hierarchical and Hierarchical (MMRM) methods the fraction of the final *variance* is entered instead. If the
+method is changed, the numbers in the table stay the same but their meaning changes, so they should be entered again.
 
 For the first visit of patient $i$, the response $y_{i,1}$ assuming
 patient $i$ was randomized to dose $j$ is simulated as:
@@ -190,8 +193,8 @@ guarantees that the time $t$ response is very close to the time $t - 1$
 response. The variance reduction term modifies a dose's marginal visit
 variance $\sigma_{j,t}^{2}$. This dose by visit variance is
 calculated by squaring the marginal standard deviation for a dose's
-final endpoint response $\sigma_{j}$ times the proportion of the total
-variance that is observed at visit $t$, $\phi_{t}$, which is a user
+final endpoint response $\sigma_{j}$ times the fraction of the final
+SD that is observed at visit $t$, $\phi_{t}$, which is a user
 input on the Longitudinal VSR tab.
 
 So, $\sigma_{j,t}^{2} = \phi_{t}^{2}\sigma_{j}^{2}$ where $\phi_{t}$ is
@@ -253,7 +256,7 @@ observations are of their final outcome.
 
 $f_{t}$
 : the fraction of the final mean response $\mu_{j}$ seen at
-visit $t$. Values can lie outside the range 0-1.
+visit $t$. Values must be greater than 0, can be greater than 1, and must be 1 at the final visit.
 
 $\phi_{jt}^{2}$
 : the fraction of the final endpoint variance that will be observed at this visit. Values
@@ -321,7 +324,7 @@ a subject's early observations are of their final outcome.
 
 $f_{t}$
 : the fraction of the final mean response $\mu_{j}$ seen at
-visit $t$. Values can lie outside the range 0-1.
+visit $t$. Values must be greater than 0, can be greater than 1, and must be 1 at the final visit.
 
 $\phi_{jt}^{2}$
 : the fraction of the final endpoint variance that will be observed at this visit for
@@ -471,8 +474,13 @@ s
 : a scaling element, typically set to the expected SD of the
 baseline.
 
+For a subject with baseline $x$, the term $\beta(x - c)/s$ is added to the simulated response at every visit. (With the ITP
+method it is scaled over the visits along with the rest of the response.)
+
 Be aware that performing a baseline adjustment for subject response can
-change the marginal distribution of the dose response VSR.
+change the marginal distribution of the dose response VSR. If the simulated baselines have mean $\mu_x$ and SD $\sigma_x$, the
+mean of the final responses is shifted by $\beta(\mu_x - c)/s$, and their SD is $\sqrt{\sigma^2 + \beta^2\sigma_x^2/s^2}$, where $\sigma$ is the SD
+entered for the arm. If the response is change from baseline, this applies to the change from baseline.
 
 The simulated baseline does not have to be an earlier measurement of
 the endpoint. If the response is the final endpoint value and the
