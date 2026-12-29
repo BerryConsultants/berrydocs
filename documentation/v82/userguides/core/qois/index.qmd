@@ -673,6 +673,14 @@ rather than a control arm are trivial: information fractions are only a
 function of the active arm standard deviation and the test statistic
 does not have a second sample mean subtracted from the active arm.
 
+Without a control arm, the fixed response or rate to compare to, $c$, takes the place of the control mean and there is no margin. For arm 2,
+$I_{t} = n_{2t}/\widehat{\sigma^{2}}$, $I_{T} = n_{2T}/\widehat{\sigma^{2}}$, and the conditional power of the **current** trial is:
+
+$$CP_{T} = \Phi\left( \frac{s_{1}({\overline{x}}_{2t} - c)\,I_{t} - z_{1 - \alpha}\sqrt{I_{T}} + s_{1}({\overline{x}}_{2t} - c)\left( I_{T} - I_{t} \right)}{\sqrt{I_{T} - I_{t}}} \right)$$
+
+where $s_1$ is 1 if high values of the endpoint are good and -1 if low values are good. For a dichotomous endpoint, ${\overline{x}}_{2t}$ is the observed response rate $\widehat{p_{2}}$ and
+$\widehat{\sigma^{2}}$ is $\widehat{p_{2}}(1 - \widehat{p_{2}})$.
+
 The value of $\delta$, which can be a non-inferiority margin or a super
 superiority margin, is always positive coming out of FACTS. To make the
 math more concise we can define a couple of coefficients for the $\delta$
@@ -869,6 +877,12 @@ the final event endpoint, not the predictors.
 All the p-values are one-sided, except for the Trend Test, which is two-sided. The trend test p-value is small if there is a strong trend in either direction. It does not use the margin.
 
 For continuous and dichotomous endpoints the p-value of the control arm is 1, and so is the p-value of an arm that has no data yet.
+
+For a time-to-event endpoint, the p-value is 1 if the test cannot be calculated. The log-rank and Wilcoxon tests need at least one event on the arm or on
+control. The Cox model is fitted to all the arms together, so while any arm has no events its p-values are 1 for every arm. In the output files the p-value of the control arm is 0; it is not the result of a test.
+
+A p-value of 1 does not meet a success criterion such as "p-value $<$ 0.025", but it does meet a futility criterion such as "p-value $>$ 0.5". If the trial should not stop for futility before there are enough data,
+combine the futility criterion with one on the [number of events or the number of subjects](#operational-quantities).
 
 ### Multiplicity adjustments
 
