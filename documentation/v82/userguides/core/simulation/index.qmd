@@ -110,6 +110,11 @@ specifying that the simulations start at simulation 999 and that at
 least 1 weeks file, 1 subjects file and the MCMC samples file (see the
 "MCMC settings" dialog) are output.
 
+This does not reproduce the simulation if the scenario takes its responses from a .mvsr file, because
+the row of the file that is used depends on the number of simulations as well. The rows are used in order. With 1000 simulations and a file with 10
+rows, simulations 1-100 use the first row, simulations 101-200 the second row, and so on. To re-run one simulation of such a scenario,
+enter the values in the row that it used as an explicitly defined profile, and use the same random seed and "Start at simulation" value.
+
 ## Parallelization Packet Size
 
 The parallelization packet size option allows simulation jobs to be
@@ -136,12 +141,8 @@ all simulations are decomposed into packets of size 10.
 ### Packetization with VSRs using .mvsr files
 
 If an external file is used to create explicit VSRs (a .mvsr file), then the
-packet size should be a multiple of the number of rows in
-that MVSR file. Each packet will get passed the entire .mvsr file to run. If
-there are multiple .mvsr files with differing numbers of lines then only the
-VSR scenarios that have a .mvsr file that has a number of rows that is a divisor
-of the packet size will be run. The rest will error. The packet size can then be
-modified to get each of the .mvsr specified VSR files to be run.
+number of simulations must be a multiple of the number of rows in that file, unless there are more rows than
+simulations. The packet size does not have to be related to the number of rows.
 
 Care should be taken when packetizing a scenario that includes an
 external data file to supply the virtual subject responses; in this

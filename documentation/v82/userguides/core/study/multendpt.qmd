@@ -299,6 +299,25 @@ then $x=\theta_d - \theta_0$ for a continuous endpoint, and $x = P_d - P_0$ for
 a dichotomous endpoint. If the "Parameterize response relative to control" is unchecked,
 then $x=\theta_d$ for a continuous endpoint and $x=P_d$ for a dichotomous endpoint.
 
+When the response is parameterized relative to control, this also applies to
+the control arm itself: its $x$ is always 0. The control arm's utility for that
+endpoint is therefore the constant $u(0) = \gamma + \delta$ of the segment that
+contains 0. It does not depend on the data, and its standard deviation is 0.
+With the default coefficients it is 0. If the endpoint utilities are multiplied
+together, a control utility of 0 on one endpoint makes the control arm's overall
+utility 0. An Active Comparator is treated like any other dose: its $x$ is its own
+response minus the control response.
+
+The utility is calculated from the response as it is estimated. The direction
+chosen for the endpoint, "Higher response indicates improvement" or "Lower response
+indicates improvement" (for a dichotomous endpoint, "Response indicates
+improvement" or "Response indicates worsening"), does not change $x$ and does not
+reverse the utility. FACTS always treats a higher utility as better. If a lower
+response is the better outcome, define a utility function that decreases as $x$
+increases, for example with a negative Beta. The direction is still used for the
+endpoint's own QOIs and frequentist tests, and for the value given to subjects
+whose missing data are considered a failure.
+
 For a continuous endpoint, the utility function is defined on the range of $x \in (-\infty, \infty)$. For dichotomous endpoints, if $x$ is relative to control, then the utility is on the range $x \in (-1, 1)$, and
 if $x$ is not relative to control, then the utility is on the range $x \in (0, 1)$.
 
@@ -548,5 +567,10 @@ The user enters the number of variants they wish to create. Then in the
 resulting table, enter different "Maximum Subjects" for each variant. On
 the simulations tab FACTS will then create a copy of all the scenarios
 to run with each variant.
+
+A variant only changes the maximum number of subjects. The interims are not
+rescaled, so a variant that is smaller than some of the interims defined by
+number of subjects enrolled has fewer interims, and the last one is performed when its last
+subject is enrolled (see [Interims](../design/interims.qmd#interim-analysis-triggers)).
 
 ![The Study > Variants tab.](../coreUGattachments/multendpt/media/image22.png){#fig-variantsme}

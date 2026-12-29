@@ -119,18 +119,44 @@ distributions for the relationship to endpoint model.
 
 The relationship to endpoint model determines how the early predictor data impacts
 the primary time-to-event endpoint. After the dose response model for the
-predictor endpoint is calculated, the subjects with both a predictor value and a
-primary endpoint event are used to estimate the relationship to endpoint model, described below.
-Then, with this model calculated, all subjects who have a known predictor endpoint value, but do not
-have an observed primary endpoint event have their time to event imputed conditional on their
-predictor endpoint value.
+predictor endpoint is calculated, the subjects with an observed predictor value
+are used to estimate the relationship to endpoint model, described below. Subjects who have had
+their primary endpoint event contribute the event and their time to event. Subjects who have not
+contribute the time they have been followed without an event.
 
-It is possible to specify a minimum information (subjects with both
-predictor outcomes and final events) before the predictor model is used
-to impute time-to-event for subjects where their final event has not
-yet been observed. It also possible to disable the imputation
-completely, and simply have the predictor endpoint and final event be
-modelled separately.
+Then, with this model calculated, all subjects who do not
+have an observed primary endpoint event have their time to event imputed conditional on their
+predictor endpoint value. This includes subjects who have dropped out or completed their follow-up.
+If a subject's predictor value has not been observed either, it is
+imputed first from the dose response model for the predictor.
+
+The imputed time to event is always later than the time the subject has already been
+followed without an event, and it can be later than the maximum follow-up. The model of the
+primary endpoint then uses the imputed times in the same way as observed events. When few events
+have been observed, the imputed times, and so the estimates of the hazard ratios, depend strongly on
+the priors of the relationship to endpoint model.
+
+### When imputation starts
+
+The "Imputation on Predictor" options determine when final event times are imputed. FACTS counts
+the subjects on each arm for whom both the predictor and the final event have been observed, and
+compares the counts with "Required min number of subjects per arm with predictor and final event data".
+This is done again at every analysis.
+
+-   **Minimum information required on all arms before imputation starts:** no event times are imputed
+    until every arm, including the Control and Active Comparator arms, has the required number of subjects.
+    An arm that is not allocated any subjects prevents imputation on all the arms, unless
+    the required number is 0. This is the default.
+
+-   **Imputation starts on an arm-by-arm basis:** event times are imputed on each arm that has the
+    required number of subjects, whatever the numbers on the other arms.
+
+-   **No imputation:** event times are never imputed. The predictor endpoint and the final event are
+    modelled separately.
+
+The default required number of subjects is 3 for a continuous predictor, 0 for a dichotomous predictor and 1
+for a time-to-event predictor. If it is 0, event times are imputed from the first
+analysis, even if no final events have been observed. The imputation then depends on the priors alone.
 
 :::{callout-tip}
 
@@ -184,6 +210,15 @@ The relationship to endpoint model is:
 
 That is, for the i^th^ subject, the time to their event is taken to
 follow an exponential distribution with rate $\lambda_d\ e^{\beta Z_i}$.
+The time is measured from randomization, not from the time the predictor is observed.
+
+If the subject has been followed to time $c_i$ without an event, the imputed time to event is
+$c_i$ plus a time drawn from this exponential distribution.
+
+For a continuous predictor, $Z_i$ is the predictor value itself. The center and scale entered on the
+Virtual Subject Response tab are used to simulate the subjects, but they are not used in this
+analysis model. If the subjects are simulated with a coefficient $b$ and a scale $s$, the corresponding
+value of $\beta$ is $b/s$.
 
 ![The Relationship to Endpoint tab for a continuous or dichotomous predictor.](../coreUGattachments/tte/media/image41.png){#fig-reltoendpoint}
 
@@ -214,23 +249,23 @@ would be very weakly informative with any normal number of events.
 A weight of 0.1 would be uninformative with even a small number of events.
 A way to think about the use of a weight of $>1$ is, if weight of $n>1$ is
 used, then after $n$ actual events are observed the
-posterior mean estimate of $\lambda$ will be the average of the observed mean and
-the prior mean.
+prior and the observed data have equal weight in the estimate of $\lambda$.
 
 The $\beta$ parameter has a normal prior, specified by its
 prior mean and standard deviation. For a continuous predictor, this is
 the log scaling factor of the hazard rate for the correlation of the
 event rate to the predictor. For a dichotomous predictor, it is the log
 scaling factor of the hazard rate for subjects who have had response on
-the predictor. For a continuous predictor with the center and scale values set so that the
-value of $Z$ will vary approximately between $-1$ and $1$, and a dichotomous
+the predictor. For a continuous predictor whose
+value $Z$ varies approximately between $-1$ and $1$, and a dichotomous
 predictor where the predictor value is $0$ or $1$, a prior distribution of
 $N(0,5)$ for $\beta$ would mean that $e^{\beta Z}$ will take values between $22,000^{-1}$ to
 22,000 and the prior could be deemed to be essentially uninformative.
 Large values (\>\>5) for the SD of the prior for $\beta$ can lead to numeric
 overflow in the simulator. If the values of Z do not largely fall in the range
 $[-1, 1]$, it is suggested that the prior for $\beta$ be constructed to limit the coefficient
-$\exp{(Z\beta)}$ to lie within its plausible range. If the prior for $\beta$ is left
+$\exp{(Z\beta)}$ to lie within its plausible range. For example, if $Z$ is typically around 50, $\beta$ has to
+be small, and $\lambda_d$ is the hazard rate at $Z=0$, which can be far from the hazard rate at typical values of $Z$. If the prior for $\beta$ is left
 uninformative and $Z$ can take values $>> 1$ it can result in inflation
 in the uncertainty in the estimates of the hazard ratios of subject's
 time to final event from a few extreme imputed time-to-event values
@@ -262,6 +297,9 @@ exponential).
 
 For imputation of the primary endpoint event time, a subject missing both the biomarker and
 final endpoint times has both $Z_1$ and $Z_2$
-imputed, with the final endpoint imputed as the sum of the two. For a subject with
+imputed, with the final endpoint imputed as the sum of the two. The imputed $Z_1$ is later than the time
+the subject has already been followed without a predictor event. For a subject with
 a predictor time but no final endpoint, $Z_2$ is imputed and
-added to the observed predictor time to impute the final endpoint.
+added to the observed predictor time to impute the final endpoint. If the subject has already been followed
+beyond their predictor event without a final event, $Z_2$ is added to the time
+they have been followed instead.

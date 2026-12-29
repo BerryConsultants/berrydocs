@@ -152,7 +152,7 @@ Hazard Rates. In their descriptions Hazard Ratio QOIs use "HR" (e.g.
 $\lambda_{control}$"). If there are hazard rate QOIs defined, then FACTS
 restricts the hazard model (defined on the Design \> Hazard Model
 tab) to use just a single segment (so that there is just one lambda
-to compare). This is set in the "Com are" box of the QOI definition
+to compare). This is set in the "Compare" box of the QOI definition
 window:
 
 ![Specifying a posterior probability QOI based on hazard rate.](../coreUGattachments/tte/media/image38.png){#fig-hazratesQOI}
@@ -319,10 +319,8 @@ assumptions:
     subjects recruited are followed up until complete.
 
 Predictive probabilities currently can only predict outcomes based on
-p-values. Note that since p-values are only calculated as comparisons
-against a control arm, predictive probabilities of success in the
-current trial are only available if the current trial includes a control
-arm.
+p-values. If the current trial has no control arm, each arm is tested against the
+[fixed response or rate](#p-value-comparisons-with-no-control-arm) entered at the bottom of the QOI tab.
 
 ![Add dichotomous predictive probability of current trial.](../coreUGattachments/CoreUserGuide/media/image9.png){#fig-addpredprob}
 
@@ -337,11 +335,24 @@ size is only available:
 -   If the allocation is either fixed, or fixed with arm dropping, but
     not adaptive allocation.
 
-The predictive probability is calculated by simulating the remaining
-subjects, assuming their allocated at the current probabilities of
-allocation and simulating their final response based on the rate of
-response or (Normal) distribution of responses observed so far for each
-arm.
+For a time-to-event endpoint, predictive probabilities for the current trial are not
+available if the Cox proportional hazards model is used.
+
+The predictive probability is calculated by simulating the remaining data and
+analyzing the completed trial, once for each MCMC sample. It is the proportion of the samples in which the
+p-value is less than alpha. For continuous and dichotomous endpoints, in each sample:
+
+-   New subjects are allocated with the current probabilities of allocation. Arms that have been dropped get no new subjects. If the
+    design does not reallocate the subjects of a dropped arm, the total sample size is reduced accordingly.
+
+-   The final responses of new subjects are simulated from the model, using the sampled mean response (and SD) or response rate of their arm. The estimates of the dose response
+    model are used, not the raw mean or rate observed on the arm.
+
+-   Subjects who are still in follow-up have their final response imputed by the longitudinal model, if there is one.
+
+-   Known dropouts are handled as specified in the QOI.
+
+The calculation is made:
 
 -   Ignoring the possibility of the trial stopping or dropping an arm at
     a future interim
@@ -392,6 +403,13 @@ there are new parameters to determine how accrual is modeled. There are
 
     -   The weight of the prior
 
+The weight of the prior is the number of subjects that the prior is worth. For example, with a prior mean of 2 subjects per week and a weight of 10, the
+prior counts as much as having observed 10 subjects recruited in 5 weeks. For each MCMC sample an accrual rate is drawn from the posterior distribution, and the
+arrival times of the new subjects are simulated with that rate.
+
+The event times of new subjects, and of subjects who are still in follow-up, are simulated from the sampled control hazard rates and hazard ratios. New
+subjects are assumed not to drop out.
+
 #### Future Trial Bayesian Predictive Probabilities
 
 For predictive probabilities for a future trial, a predictive
@@ -425,7 +443,8 @@ power of the future trial is calculated with:
 -   **Continuous:** a Z-test of the difference in means, using the
     variance from the MCMC sample.
 
--   **Dichotomous:** a Z-test of the difference in proportions.
+-   **Dichotomous:** a Z-test of the difference in proportions, with the Farrington-Manning variance
+    (see [below](#calculation-of-dichotomous-conditional-power-for-the-current-trial)).
 
 -   **Time-to-event:** a log-rank test. The power uses the approximation
     that the estimated log hazard ratio has variance $4/E$, where $E$ is
@@ -458,6 +477,8 @@ specified:
 -   The Super-superiority margin (if any) or the non-inferiority margin.
     The default p-value delta is **not** used for this QOI it is
     specified as part of the QOI and can be different from the default.
+    For a time-to-event endpoint the margin is a difference in hazard ratio (not in log hazard ratio). For example, if events are bad, a non-inferiority margin of 0.3 means that
+    the future trial has to show that the hazard ratio is less than 1.3, and a super-superiority margin of 0.1 that it is less than 0.9.
 
 As with all QOIs, the future trial predictive probability QOI will be given an alternative shorter name that
 can be used when accessing the output files from other software such as
@@ -543,8 +564,8 @@ Missingness handling for a continuous endpoint can be specified as:
 The test type can either be Unadjusted or Bonferroni. An unadjusted test
 will always use the specified alpha level in the significance test. The
 Bonferroni adjustment will divide the specified alpha value by the
-number of non-control arms enrolling in the study in the enrolment
-period leading up to the current analysis time.
+number of arms in the design, not counting control. The active comparator and arms that have
+been dropped are counted. This is different from the p-value QOIs, where the [number of arms with data](#multiplicity-adjustments) is used.
 
 ##### Sample Size:
 
@@ -636,10 +657,14 @@ to @JennisonTurnbull.
 For continuous endpoint conditional power calculations, the conditional
 power of the future trial is calculated using a pooled standard
 deviation from all arms. For dichotomous conditional power calculations,
-each arm has its own standard deviation based on the MLE estimate of its
-proportion. These decision result in the conditional power tests
-matching how standard p-value QOIs are calculated for continuous and
-dichotomous endpoints.
+each arm has its own standard deviation based on a restricted estimate of its
+proportion, as described below.
+
+The conditional power calculations use a Normal approximation, and do not adjust for baseline. The [p-value QOIs](#p-values) use a t-test, and adjust for
+baseline if it is simulated. The two can therefore differ slightly.
+
+In a current trial calculation, the conditional power of the control arm is reported as 0. If no more final data are expected on the arms that are compared, the conditional power
+is 0 or 1. The conditional power is still calculated for arms that have been dropped, and for the active comparator.
 
 The following sections will provide formulae to calculate the
 conditional power in the case where there is a control arm.
@@ -672,8 +697,8 @@ final data on arm $i$ at interim analysis $t$, and $n_{iT}$ be
 the number of subjects with complete known final data on arm $i$ at the
 time that conditional power is being calculated for. The pooled variance
 estimate is
-$\widehat{\sigma^{2}} = \sum_{d = 1}^{D}\widehat{\frac{\sigma_{d}^{2}}{n_{dt}}}$
-where D is the total number of arms in the study.
+$$\widehat{\sigma^{2}} = \frac{\sum_{d = 1}^{D}(n_{dt} - 1)\,\widehat{\sigma_{d}^{2}}}{\sum_{d = 1}^{D}(n_{dt} - 1)}$$
+where D is the number of arms in the study that have subjects with final data.
 
 Then,
 
@@ -737,9 +762,9 @@ test is not obvious when the null scenario has a non-zero $\delta$.
 When there is no margin, the estimate for each treatment is simply based
 on the observed response proportion $\widehat{p_{i}}$ for arm $i$, and
 the test statistic for a comparison of the control arm, $c$, with dose
-$d$ is the usual Wald test
+$d$ is the two-proportion Z-test with a pooled variance
 
-$$Z_{d} = \frac{\widehat{p_{d}} - \widehat{p_{c}}}{\sqrt{\frac{\widehat{p_{d}}(1 - \widehat{p_{d}})}{n_{d}} + \frac{\widehat{p_{c}}(1 - \widehat{p_{c}})}{n_{c}}}}$$
+$$Z_{d} = \frac{\widehat{p_{d}} - \widehat{p_{c}}}{\sqrt{\bar{p}(1 - \bar{p})\left(\frac{1}{n_{d}} + \frac{1}{n_{c}}\right)}}, \quad \bar{p} = \frac{n_d\widehat{p_{d}} + n_c\widehat{p_{c}}}{n_d + n_c}$$
 
 When there is a margin, FACTS uses the Farrington-Manning Likelihood
 Score test statistic to estimate quantities $\widetilde{p_{d}}$ and
@@ -756,7 +781,7 @@ description of the calculations that go into the FM test. In the SAS
 documentation, note that the FM test is the same as the
 Miettinen-Nurminen test without including the $\frac{n}{n - 1}$
 variance correction. The FM test was used rather than the MN test
-because as $\delta \rightarrow 0$, the FM test converges to the simple Wald test.
+because as $\delta \rightarrow 0$, the FM test converges to the pooled two-proportion Z-test above.
 
 Once the test statistic has been resolved, the dichotomous conditional
 power for the current trial is calculated as follows. For calculating
@@ -777,8 +802,8 @@ completers on the control and active arm, and $n_{1T}$ and
 $n_{2T}$ are the number of completers that will be on the
 control and active arm at time that the conditional power is being
 calculated for. Additionally, if there is no non-inferiority or super
-superiority margin $\delta$, then all $\widetilde{p_{*}}$ values are equal
-to their corresponding $\widehat{p_{*}}$ values.
+superiority margin $\delta$, then both $\widetilde{p_{*}}$ values are equal
+to the pooled response rate $\bar{p}$ of the two arms.
 
 For a one-sided alpha level of $\alpha$, let $z_{1-\alpha}$ be the
 critical value corresponding to $\alpha$.
@@ -827,9 +852,12 @@ still in follow-up are not included. With LOCF, a dropout with no
 observed post-baseline visit has their baseline value carried forward.
 If there is no baseline either, the subject is not included.
 
-Note that for dichotomous endpoints p-value are calculated using the
-Test of Proportions, this test statistic asymptotically approaches a
-normal distribution, and at least <span class="custom-tooltip"> 5 success and 5 failures <span class="tooltip-text">Sometimes this is said to be 10 and 10, or 15 and 15. Your rule of thumb can be based on your comfort level for allowing CLT to kick in.</span> </span> should be
+For continuous and dichotomous endpoints, the tests are the same as those on the
+[Frequentist Analysis tab](../design/frequentistanalysis.qmd#how-the-tests-are-calculated). All the arms are analyzed together in one linear model with
+a pooled variance, and if baseline is simulated it is included as a covariate.
+
+Note that for dichotomous endpoints the default p-value is from a t-test on the 0/1 responses. It relies on a Normal
+approximation, and at least <span class="custom-tooltip"> 5 success and 5 failures <span class="tooltip-text">Sometimes this is said to be 10 and 10, or 15 and 15. Your rule of thumb can be based on your comfort level for allowing CLT to kick in.</span> </span> should be
 observed for this to be reasonable.
 
 The p-values are calculated including the default frequentist delta that
@@ -837,6 +865,16 @@ has been specified at the bottom of the screen. The delta margin cannot be modif
 
 In a TTE design with a predictor, the p-values are only calculated for
 the final event endpoint, not the predictors.
+
+All the p-values are one-sided, except for the Trend Test, which is two-sided. The trend test p-value is small if there is a strong trend in either direction. It does not use the margin.
+
+For continuous and dichotomous endpoints the p-value of the control arm is 1, and so is the p-value of an arm that has no data yet.
+
+### Multiplicity adjustments
+
+The Bonferroni p-value is the unadjusted p-value multiplied by $k$, up to a maximum of 1. $k$ is the number of arms that have at least one subject in the analysis, not counting the control and
+the active comparator. An arm that has no final data yet is not counted, and a dropped arm that has data is counted. The Dunnett adjustment is for
+the same $k$ comparisons. The active comparator is not adjusted for, and only its unadjusted p-value should be used.
 
 ![Add a p-value QOI.](../coreUGattachments/CoreUserGuide/media/image14.png){#fig-pvalueqoi}
 
@@ -877,7 +915,7 @@ If “Fisher exact test” is chosen as the test type, only “Bonferroni” and
 previously created using different multiplicity corrections will be
 deleted.
 
-“Fisher exact test” is not available for non-inferiority comparisons.
+“Fisher exact test” is not available for non-inferiority comparisons, and it does not use the super-superiority margin.
 
 ![The Core Dichotomous engine QOI tab showing the Fisher exact test selected on the bottom.](../coreUGattachments/CoreUserGuide/media/image16.png){#fig-qoifisherexact}
 
@@ -893,13 +931,22 @@ There are 3 types of target specifiable
     these doses is counted.
 
 -   MED – a Minimum Effective Dose, the lowest dose that has a response
-    better than an absolute or relative target.
+    at least as good as an absolute or relative target. If, in an MCMC sample, no dose reaches the target, no dose is counted. The
+    probabilities of being the MED can therefore add up to less than 1. The sign of the delta is used as it is entered: if a lower response is better, an improvement over the
+    comparison arm is a negative delta.
 
 -   EDq – an effective dose, the dose that achieves a specified
     proportion (quantile $q$) of the maximum improvement in response
     relative to an absolute value or the performance of a specific
-    treatment arm.
+    treatment arm. It is the lowest dose whose improvement is at least $q$ times the improvement of the best dose. If, in an MCMC sample, no dose is better than
+    the comparison, the dose with the maximum response is counted.
 
+The response is on the scale of the mean for a continuous endpoint, the response rate for a dichotomous endpoint and the hazard ratio for a time-to-event endpoint.
+
+Arms that have been dropped can still be counted as the target.
+
+In a design with 2D treatment arms, "Range" can be used to restrict the target to the arms in one column or in one row of the dose grid. The other arms then have a probability of 0 of being
+the target.
 
 ![Add a probability of being target QOI.](../coreUGattachments/CoreUserGuide/media/image17.png){#fig-targetqoi}
 
@@ -909,14 +956,32 @@ Rather than model estimated quantities, operational QOIs are based on the curren
 
 Operational quantities include:
 
- - Number Enrolled
- - Number Complete (any visit)
- - Number with opportunity to complete (any visit)
- - Number of Events (TTE only)
- - Exposure (TTE only)
- - Effective Dose Strength
- 
-Like the previously described model estimated QOIs, each arm will have its own quantity for an operational QOI. To use operational QOIs in decision making, a decision QOI must be created from the operational QOI - exactly as with other QOIs.
+| Quantity | Endpoint | Definition |
+|:---------|:---------|:-----------|
+| Number enrolled | All | The number of subjects enrolled. |
+| Number with complete data at specified visit | Not TTE | The number of subjects who have been observed at the visit, or at a later one. |
+| Number with opportunity to complete at specified visit | Not TTE | The number with complete data, plus the subjects for whom the time of the visit has passed (dropouts are included). |
+| Dropout rate | Not TTE | At the specified visit: the number of dropouts who missed the visit, divided by the number with opportunity to complete it. It is 0 if there are none. |
+| Number of events | TTE | The number of final events observed. |
+| Exposure | TTE | The total follow-up time in weeks, up to the event or censoring of each subject. |
+| Dropout rate | TTE | The number of dropouts divided by the number of subjects enrolled. |
+| Number of predictor events, Predictor exposure | TTE with a TTE predictor | As for the final event. |
+| Number of predictor complete data | TTE with a continuous or dichotomous predictor | The number of subjects whose predictor has been observed. |
+| Number of predictor with opportunity to complete | TTE with a continuous or dichotomous predictor | The number of subjects for whom the time of the predictor observation has passed. |
+| Effective dose strength | All | The effective dose strength of the arm. |
+
+There are also quantities that describe the status of the whole trial. They have one value, not one for each arm:
+
+| Quantity | Value |
+|:---------|:------|
+| Still accruing | 1 if yes, 0 if no |
+| Reached max sample size | 1 if yes, 0 if no |
+| Stopped early for futility | 1 if yes, 0 if no |
+| Stopped early for success | 1 if yes, 0 if no |
+| Stopped early for graduation | 1 if yes, 0 if no (staged designs) |
+| Interim number of early stop | The number of the interim at which the trial stopped, or -9999 if it did not stop early |
+
+Like the previously described model estimated QOIs, each arm will have its own quantity for the operational QOIs in the first table. To use operational QOIs in decision making, a decision QOI must be created from the operational QOI - exactly as with other QOIs.
 
 In addition to being used in decision making, creating an operational QOI guarantees that the calculated quantity is reported in the simulation output. This can be useful to force reporting of the number of subjects that have completed a specific visit, which isn't reported by default.
 
@@ -970,6 +1035,10 @@ maximum value of the per dose QOI is used. This enables:
 -   A Decision QOI using “Min probability over all doses” allows a decision to be based on
     whether a probability or p-value is less than a threshold for any
     dose or greater than a threshold at all doses.
+
+For a p-value QOI these choices are called “Max p-value over all doses” and “Min p-value over all doses”. Use the minimum to require that at least one
+dose is significant, and the maximum to require that all doses are. For an operational QOI they are called “Max value over all doses” and “Min value over all doses”, and it is also possible to select
+“Combined across all arms” or “Combined across all treatment arms” (without the control and the active comparator). The control and the active comparator are left out of the maximum and the minimum.
 
 There is one special case: if the QOI chosen is the Trend Test p-value,
 then because this is not actually a per-dose value, only one “Target

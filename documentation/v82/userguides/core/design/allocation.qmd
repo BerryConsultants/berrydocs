@@ -112,6 +112,16 @@ candidate for dropping. After all candidates are identified for
 dropping, the Setup rules determine which, if any, of
 the candidates will be dropped.
 
+If the QOI used in a criterion cannot be calculated for an arm at an
+interim, so that its value is missing, that criterion is not met for
+that arm.
+
+The arm dropping criteria are only evaluated at the interims for which
+“Evaluate Arm Dropping” is checked on the
+[Success/Futility Criteria](successfutility.qmd#evaluate-arm-dropping)
+tab. The check box is checked by default, so unless it is changed arms
+can be dropped at every interim.
+
 ## Setup
 
 A variety of rules are specified in the Setup section of the Allocation tab.
@@ -127,7 +137,9 @@ overall number of arms that would have been dropped.
 
 If the maximum number of arms that can be dropped is set to the number
 of study drug arms, then if all arms are dropped this is recorded as
-an “early termination for futility”.
+an “early termination for futility”. See
+[Subject Follow-up Options](interims.qmd#subject-follow-up-options) for which
+subjects are then followed up before the final analysis.
 
 ### Prune from lowest/highest dose
 Arm dropping can be restricted to ‘pruning from the lowest dose’
@@ -190,7 +202,12 @@ original allocation ratios. For example, if the allocation ratio was
 the block size remains size 5 (2 to Control and 1 to each of D2 and
 D3) with the $5^{th}$ slot being allocated 1:1 between the
 remaining two study arms D2 & D3. Thus, the overall proportion of
-subjects on Control (and Active Comparator) is maintained.
+subjects on Control (and Active Comparator) is maintained. The
+re-allocated slots are themselves allocated in blocks, using the
+smallest block that has the original allocation ratios of the remaining
+study arms. In this example the $5^{th}$ slots of successive blocks are
+taken from blocks of two, one D2 and one D3 in random order, so the
+numbers of subjects on D2 and D3 stay balanced.
 
 Maintain study size, reduce combined block size of treatments
 : Subjects that would have been allocated to any arms that have been
@@ -210,6 +227,10 @@ example of this, if an arm that gets 20% of the randomization is
 dropped when there are 100 subjects enrolled, then if the next
 interim is scheduled at 200 subjects enrolled, it will actually be
 performed at 180 subjects enrolled.
+
+Whichever option is selected, a new randomization block is started at
+an interim at which an arm is dropped. Any slots of the block that was
+in progress that had not yet been used are discarded.
 
 # Adaptive Allocation
 
@@ -272,27 +293,65 @@ Any adaptive allocation QOI $W_d^{(m)}$ that has "Weight For:" of Probability
 has an allocation target of $$V_d^{(m)} = \left(W_d^{(m)}\right)^\gamma,$$ and
 if it has "Weight For:" of Information it has an
 allocation target of $$V_d^{(m)} = \left[ \sqrt{\frac{W_d^{(m)} \text{Var} \left( \theta_{d} \right)}{n_{d} + 1}} \right]^{\gamma}$$ where <span class="custom-tooltip"> $\gamma$ is the value provided in "Raise allocation to power ($\gamma$)" in FACTS <span class="tooltip-text">Note that it's not the 'Relative Weight' provided when the Adaptive Allocation Target is specified.</span> </span>,
-$n_d$ is the number of subjects on enrolled on dose $d$, and
-$\text{Var}(\theta_d)$ is the variance of the dose-response model mean
-estimate for arm $d$.
+$n_d$ is the number of subjects that have been enrolled on dose $d$
+(whether or not their data has been observed yet), and
+$\text{Var}(\theta_d)$ is the posterior variance of the response
+estimate for arm $d$:
 
-Then, when each dose has an allocation target $V_d$ for each of the $M$ QOIs,
-the allocation targets are combined in a linear combination to get the
-allocation weight. With $M$ allocation targets and Relative Weights $\omega_m$
-provided when the allocation QOIs were specified:
-$$\Omega_d = \sum_{m=1}^M (\omega_m V_{d}^{(m)})$$
+| Endpoint | $\text{Var}(\theta_d)$ is the posterior variance of |
+|----|----|
+| Continuous | the estimate of the mean response on arm $d$. |
+| Dichotomous | the estimate of the response rate on arm $d$ (the probability of response, not its log-odds). |
+| Time-to-event | the estimate of the log hazard ratio of arm $d$ compared to Control. $n_d$ is still the number of subjects enrolled on the arm, not its number of events. |
+| Ordinal (cumulative logistic modeling) | the estimate of the log odds ratio of arm $d$ compared to Control. |
+| Multiple Endpoint | the estimate of the utility of arm $d$. |
 
-Once each dose has an allocation weight $\Omega_d$, the set of $\Omega$'s is
-renormalized so that they add to they add to the proportion of slots in the
-block that will be allocated to adaptively. These renormalized values are
-the adaptive randomization probabilities. If, after renormalization,
-any of the doses have a randomization probability less than the value entered in
-"Allocation probability set to zero for values less than:", then the dose with
-the lowest randomization probability is set to 0 and the other randomization
-probabilities are renormalized again to sum to the proportion of slots in the
-block that will be allocated to adaptively. This process iterates until
-all doses have randomization probabilities above the threshold or only one
-non-fixed dose is being randomized to.
+Then each allocation target is scaled so that its values sum to 1 over
+the adaptively allocated arms (the arms that do not have a fixed
+allocation, other than Control), and the scaled allocation targets are
+combined using the Relative Weights $\omega_m$ provided when the
+allocation QOIs were specified. With $A$ the set of adaptively allocated
+arms:
+$$\Omega_d = \sum_{m=1}^M \left( \frac{\omega_m}{\sum_{k=1}^M \omega_k} \cdot \frac{V_{d}^{(m)}}{\sum_{a \in A} V_{a}^{(m)}} \right)$$
+
+Because every allocation target is scaled before the targets are
+combined, the Relative Weights are the shares of the adaptive allocation
+that follow each target, whatever the size of the QOI values. For
+example, with two targets that have Relative Weights of 1 and 3, a
+quarter of the adaptive allocation is divided between the arms in
+proportion to the first target and three quarters in proportion to the
+second. This holds even when the values of one target are much larger
+than those of the other – for example when a Pr(Max) target, whose
+values sum to 1 over the doses, is combined with a posterior probability
+of being better than Control, which can be close to 1 for every dose, or
+when a target weighted for Probability is combined with a target
+weighted for Information.
+
+If all the values of an allocation target are 0 for the adaptively
+allocated arms (for example a Pr(MED) target when no dose is estimated
+to meet the MED criterion), then that target's share of the allocation
+is divided equally between the arms that do not have a fixed allocation.
+
+The $\Omega_d$ sum to 1 over the adaptively allocated arms. They are
+multiplied by the proportion of slots in the block that are allocated
+adaptively to give the adaptive randomization probabilities. If any of
+the arms then have a randomization probability less than the value
+entered in "Allocation probability set to zero for values less than:",
+the randomization probabilities of all of those arms are set to 0, and
+the randomization probabilities of the other adaptively allocated arms
+are scaled up so that they again sum to the proportion of slots in the
+block that are allocated adaptively (see
+[Zero Out Allocation Probabilities](#zero-out-allocation-probabilities)).
+
+The randomization probabilities are recalculated at every interim that
+takes place while the trial is still accruing, unless the trial stops at
+that interim. At each of these interims a new randomization block is
+started with the new probabilities; any slots of the previous block that
+had not yet been used are discarded. Within a block, each slot that is
+not taken by an arm with a fixed allocation is assigned by an
+independent random draw using the adaptive randomization probabilities,
+so the number of subjects that an adaptively allocated arm receives in a
+block is random.
 
 ### Tips, Tricks, and Intuition
 
@@ -347,39 +406,94 @@ subjects.
 
 To derive the control allocation rate, let $V_d$ for
 $d=1, 2, \ldots, D$ be the allocation probabilities for each of the $D$
-non-control dose arms (these may be obtained by calculating based on the
-probability or information criteria as described above or the fixed
-allocation proportion with respect to the block size), and let
+non-control dose arms. For the adaptively allocated arms these are the
+randomization probabilities calculated from the probability or
+information criteria as described above, after any probabilities below
+the “Allocation probability set to zero for values less than:” threshold
+have been set to zero. For arms with a fixed allocation they are the
+fixed allocation proportion with respect to the block size. Let
 $n_d$ for $d=1, 2, \ldots, D$ be the number of subjects
-allocated to those arms.
+allocated to those arms and $n_0$ the number of subjects allocated to
+Control, let $A$ be the set of adaptively allocated arms, and let $P_A$
+be the proportion of the block that is not taken up by arms with a fixed
+allocation.
 
 Then, the allocation target for the control arm $V_0$ is:
 
-$$V_{0} = \min\left\{\sum_{d = 1}^{D}{V_{d}\frac{(n_{d} + 1)}{(n_{0} + 1)}, \;\; \text{max} \{V_{1},V_{2},\ldots, V_{D}\} } \right\}$$
+$$V_{0} = \min\left\{\sum_{d \in A}{V_{d}\frac{(n_{d} + 1)}{(n_{0} + 1)}}, \;\; \text{max} \{V_{1},V_{2},\ldots, V_{D}\}, \;\; P_A \right\}$$
+
+The sum is over the adaptively allocated arms only. The maximum is over
+all of the non-control arms, including any that have a fixed allocation.
 
 Following fixing this control rate, the allocation probabilities for the
-non-fixed doses are renormalized to add up to the total non-fixed
-probability.
+non-fixed doses, now including Control, are renormalized to add up to
+the total non-fixed probability: each is multiplied by
+$P_A / (P_A + V_0)$.
+
+For example, suppose there is a Control arm and three doses, none of
+them with a fixed allocation, 20 subjects have been allocated to every
+arm, and the randomization probabilities of the three doses are 0.6, 0.3
+and 0.1. The sum is $(0.6 + 0.3 + 0.1) \times 21/21 = 1$ and the maximum
+is 0.6, so $V_0 = 0.6$. The four values 0.6, 0.6, 0.3 and 0.1 are then
+multiplied by $1/1.6$ to give randomization probabilities of 0.375 for
+Control and 0.375, 0.1875 and 0.0625 for the doses. Control receives the
+same allocation as the dose with the highest allocation. If instead 60
+subjects had been allocated to Control, and 20, 10 and 10 to the doses,
+the sum would be $(0.6 \times 21 + 0.3 \times 11 + 0.1 \times 11)/61 = 0.279$,
+so that $V_0 = 0.279$ and the randomization probabilities would be 0.218
+for Control and 0.469, 0.235 and 0.078 for the doses.
 
 #### Zero Out Allocation Probabilities
 
-If, at the end of the adaptive allocation probability calculation, any
-adaptively allocated arms have a randomization probability smaller than
-the value provided for “Allocation probability set to zero for values
-less than:”, then the allocation probabilities are adjusted.
+If any adaptively allocated arms have a randomization probability
+smaller than the value provided for “Allocation probability set to zero
+for values less than:”, then the allocation probabilities are adjusted.
 
-To adjust the probabilities, first the arm with the smallest
-randomization probability is given a fixed allocation rate of 0. Then,
-the remaining adaptively allocated arms have their allocation
-probabilities re-normalized to sum to the probability remaining after
-all fixed doses have been allocated. Then, if any doses remain below the
-zero-out threshold, then this process is repeated. Continue the
-repetition as necessary. If none of the allocation probabilities are
-below the threshold, then the allocation probabilities are set.
+To adjust the probabilities, every arm whose randomization probability
+is below the threshold is given a randomization probability of 0, all in
+one step. Then, the remaining adaptively allocated arms have their
+allocation probabilities re-normalized, keeping their proportions to
+each other, to sum to the probability remaining after all fixed doses
+have been allocated. The adjustment is made once. It does not need to be
+repeated, because re-normalizing can only increase the probabilities of
+the remaining arms. An arm whose randomization probability is exactly
+equal to the threshold is kept.
 
-If all non-fixed doses drop due to being below the threshold, then the probability
-is reallocated to the fixed doses. This can only happen if the fixed doses take up
-a large enough proportion of the slots in the block.
+For example, suppose that Control has a fixed allocation of 20% of the
+block, the three adaptively allocated doses have randomization
+probabilities of 0.030, 0.049 and 0.721, and the threshold is 0.05. The
+first two doses are both set to 0 and the third dose is allocated the
+whole of the adaptive 80%. Both doses are set to 0, even though setting
+only the first dose to 0 would have been enough to lift the second dose
+above the threshold ($0.049 \times 0.8/0.77 = 0.051$).
+
+An arm whose randomization probability has been set to 0 has not been
+dropped. The randomization probabilities are calculated afresh from the
+values of the QOIs at every interim, so subjects are allocated to the
+arm again if its randomization probability is no longer below the
+threshold at a later interim.
+
+If the Control arm does not have a fixed allocation, the threshold is
+applied to the randomization probabilities of the other adaptively
+allocated arms before the Control allocation is calculated (see
+[Non-fixed Control Adaptive Allocation](#non-fixed-control-adaptive-allocation)).
+The Control allocation then takes its share of the adaptive allocation,
+so the final randomization probability of an arm that has been kept can
+be lower than the threshold. For example, with four doses that have
+randomization probabilities of 0.4, 0.3, 0.2 and 0.1, a threshold of
+0.1, and the same number of subjects on every arm, no dose is set to 0;
+the Control allocation target is 0.4, and the final randomization
+probabilities are 0.286 for Control and 0.286, 0.214, 0.143 and 0.071
+for the doses.
+
+The adaptive allocation is never moved to the arms with a fixed
+allocation. If the randomization probabilities of all the adaptively
+allocated arms are below the threshold, they are not all set to 0:
+FACTS continues to allocate adaptively, and the arm with the highest
+randomization probability is always kept. This situation can only arise
+if the threshold is larger than the adaptively allocated proportion of
+the block divided by the number of adaptively allocated arms, so it is
+best avoided by choosing a threshold smaller than that.
 
 ### Adaptive Allocation Calculation Examples
 
@@ -407,9 +521,38 @@ active doses are: (0.3, 0.2, 0.125, 0.375).
 If any of the adaptively allocated probabilities are less than a user
 specified minimum (“Allocation probability set to zero for values less
 than....” in the GUI) then these probabilities would be set to zero and
-the resulting probability is reallocated among the non-fixed probability
-doses. If all non-fixed doses drop at this point, then the probability
-is reallocated to the fixed doses.
+the resulting probability is reallocated among the remaining non-fixed
+probability doses (see
+[Zero Out Allocation Probabilities](#zero-out-allocation-probabilities)).
+The probability is never reallocated to the fixed doses.
+
+#### Combining Two Allocation Targets Example
+
+Suppose you have a control and 3 active doses, the control arm is fixed
+to randomize $2/10$ slots in every block, and there are two allocation
+targets, both weighted for Probability with a power of 1 and both with a
+Relative Weight of 1: Pr(Max), and the posterior probability of being
+better than Control. At an interim, suppose the values of Pr(Max) for
+the three doses are 0.1, 0.3 and 0.6, and the posterior probabilities of
+being better than Control are 0.90, 0.95 and 0.99.
+
+Each target is first scaled to sum to 1 over the three doses. Pr(Max)
+already sums to 1. The posterior probabilities sum to 2.84, so they
+become $0.90/2.84 = 0.3169$, $0.95/2.84 = 0.3345$ and
+$0.99/2.84 = 0.3486$. As the Relative Weights are equal, each target
+determines half of the adaptive allocation, so the allocation weights
+$\Omega_d$ are
+
+$$\tfrac{1}{2}(0.1 + 0.3169) = 0.2085, \quad \tfrac{1}{2}(0.3 + 0.3345) = 0.3173, \quad \tfrac{1}{2}(0.6 + 0.3486) = 0.4743$$
+
+Multiplying by the 80% of the block that is allocated adaptively gives
+the final allocation probabilities for the control and the three active
+doses: (0.2, 0.167, 0.254, 0.379).
+
+Note that the allocation probabilities would be different if the QOI
+values were combined without first scaling each target: the posterior
+probabilities of being better than Control, being so much larger than
+the values of Pr(Max), would then dominate the allocation.
 
 #### Using Static Weighting Example: Ensuring a minimum allocation to all arms
 
@@ -495,7 +638,29 @@ minimum value of 1 and a maximum of the number of total arms in the
 study. If there is a control arm in the study, then treatment assignment
 1 corresponds to a control arm randomization. If there is no control arm
 in the study, then treatment assignment 1 in the .dat file corresponds
-to a subject randomized to the lowest active dose.
+to a subject randomized to the lowest active dose. The doses follow in
+increasing order of dose, and if the design includes an Active
+Comparator it is the last arm, so its treatment assignment is equal to
+the total number of arms in the study.
+
+When the file is read:
+
+-   Blank lines and lines that start with `#` are ignored, so the file
+    may contain comment lines.
+
+-   Every other line must contain exactly two comma separated values.
+    Only the second value, the treatment assignment, is used; the value
+    in the first column is not checked.
+
+-   The file must contain at least as many treatment assignments as the
+    maximum number of subjects in the study, otherwise the simulations
+    stop with the error “Too few subjects in det_alloc.dat”.
+
+Every simulation starts again from the first row of the file, so all of
+the simulated trials use the same sequence of treatment assignments.
+Subjects are still simulated with random accrual times, responses and
+dropouts, and interims and early stopping are carried out as specified
+on the other tabs.
 
 ![Deterministic allocation tab allowing for uploading of an allocation file.](../coreUGattachments/CoreUserGuide/media/image46.png){#fig-detalloc}
 
@@ -525,11 +690,21 @@ this tab
 
 -   The user then specifies
 
-    -   The fixed allocation to control
+    -   The fixed allocation to control (“Number of subjects per cohort
+        allocated to control”) and, if the design includes an Active
+        Comparator, the fixed allocation to the active comparator
+        (“Number of subjects per cohort allocated to active
+        comparator”)
 
     -   The QOIs to be used to calculate the allocation ratios for the
         remaining subjects in the cohort as for adaptive allocation (see
         Adaptive Allocation above).
+
+Each subsequent cohort is one randomization block. Control and the
+Active Comparator receive exactly the number of subjects specified, and
+each of the remaining subjects in the cohort is allocated by an
+independent random draw between the study arms, using the allocation
+probabilities calculated at the preceding interim.
 
 ![Cohort allocation tab adaptive allocation.](../coreUGattachments/CoreUserGuide/media/image48.png){#fig-cohortRAR}
 
@@ -547,11 +722,17 @@ Then on this tab
 
 -   The user then specifies
 
-    -   The fixed allocation to control
+    -   The fixed allocation to control and, if the design includes an
+        Active Comparator, the fixed allocation to the active comparator
 
     -   The QOIs to be used to calculate the allocation weighting to
         calculate for the non-Control arms, (see Adaptive Allocation
-        above) and all the subjects not allocated to control will be
-        allocated to this arm.
+        above) and all the subjects not allocated to control (or to the
+        active comparator) will be allocated to this arm.
+
+The “best dose” is the study arm with the highest allocation probability
+calculated from the allocation targets at the preceding interim. If two
+or more arms have the same highest allocation probability, the lowest of
+those doses is used.
 
 ![Cohort allocation tab with adaptive allocation allocating to only the best dose.](../coreUGattachments/CoreUserGuide/media/image49.png){#fig-cohortRARbest}

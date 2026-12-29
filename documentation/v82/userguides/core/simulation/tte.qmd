@@ -2461,7 +2461,7 @@ The columns are grouped in the following order:
 | Operational QOIs | The value of each operational QOI: one column per dose (plus the "Dose" column), or a single column for trial-level QOIs such as "Still Accruing" or "Reached Max Sample Size". |
 | Decision QOIs | The value of the decision QOI at the target. |
 | Success Futile | A flag for each QOI decision criteria indicating if the decision QOI was evaluated and compared to a threshold at the interim (weeks file) or final analysis (simulation file). The flag value is -1 if the decision QOI was not evaluated, 0 if it did not meet the threshold and 1 if it did. |
-| Success / Futile Combined | Flags indicating if the interim or final analysis determined success or futility taking all the factors defined for Success/Futility into account: 0 if the conditions were not met, 1 it the conditions were met. If success and futility conditions have been defined that are not mutually exclusive and both sets of combined conditions are met, FACTS will pick one of the outcomes as met but not the other. In order to discourage defining Success and Futility rules that can both be true FACTS does not guarantee which outcome will be selected. |
+| Success / Futile Combined | Flags indicating if the interim or final analysis determined success or futility taking all the factors defined for Success/Futility into account: 0 if the conditions were not met, 1 if the conditions were met. If success and futility conditions have been defined that are not mutually exclusive and both sets of combined conditions are met, If both are met, the futility flag is set and the success flag is not. It is best to define success and futility rules that cannot both be true. |
 
 ## Contents of Simulations_freq.csv and Weeks_freqNNNNN.csv
 
@@ -2478,6 +2478,9 @@ for the final analysis. It has no version line; its single header line
 holds the column headings, starting with "#Weeks", the week of the
 analysis (rounded up to a whole week). The other columns are the same
 as in simulations_freq.csv.
+
+In the table, an "alpha confidence interval" is a two-sided interval with a confidence level of 1 - 2 x alpha, where
+alpha is the one-sided alpha entered on the Design \> Frequentist Analysis tab. With an alpha of 0.025 it is a 95% interval.
 
   -----------------------------------------------------------------------
   Column      Number of Description

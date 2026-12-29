@@ -42,6 +42,13 @@ arm: when the Cox model is selected, the "Hierarchical prior" option
 for the Active Comparator arm on the Dose-Response Model tab is
 disabled and the comparator uses its fixed prior.
 
+Tied event times are handled with Breslow's method. A subject who is censored at the same time as
+another subject's event is counted as still at risk at that event. Because the Cox model does not
+estimate the control hazard rate, no estimates of $\lambda$ are reported. QOIs for the predictive
+probability of success in the current trial are not available with the Cox model. If the
+design has any when the Cox model is selected, FACTS asks for confirmation and deletes them. Predictive probabilities
+of success in a future trial can still be used.
+
 ![The Design > Hazard Model tab, with "Use Cox proportional hazard model" selected.](../coreUGattachments/tte/media/image43.png){#fig-ttecoxph}
 
 Second is the Piecewise exponential model. In this model, the observation period
@@ -51,6 +58,11 @@ the hazard rates within time segments there are two different methods of
 specifying the prior - fixed priors or hierarchical priors. The time segments
 used in modeling the hazard rates can be different from those used in the specification
 of visits, VSRs, or dropout rates.
+
+The segment breakpoints are given in weeks from randomization, and do not have to be whole numbers.
+An event at exactly the time of a breakpoint belongs to the segment that ends there. The last
+segment has no end. If there are no events in a segment, its hazard rate is estimated from the prior and the
+exposure in that segment.
 
 ## Fixed priors
 
@@ -82,7 +94,9 @@ The additional data comes in the form of sufficient statistics from an outside
 data source. The sufficient statistics are, for each segment in each study, the number of events on the
 control arm and the control arm exposure time in subject weeks. The information
 from the prior study can be 'down-weighted' by reducing, pro-rata,
-the number of events and exposure time before entering them.
+the number of events and exposure time before entering them. The number of events has to be a
+whole number, so choose the reduced number of events first, and then reduce the exposure time by the same fraction
+to keep the hazard rate unchanged.
 By supplying the summary statistics
 from previous trials and specifying the parameters for prior distributions for
 the parameters of a hierarchical model, the gamma priors are updated and become
@@ -119,6 +133,11 @@ In this case the following would be reasonable:
 -   Set the mean for tau to the same value as the prior SD for Mu.
 
 -   Set the weight for tau to be \< 1.
+
+For the Active Comparator arm the log hazard ratios are relative to the control arm of the
+current trial, so the prior mean for Mu should be the log hazard ratio expected for the
+comparator compared to control. This is usually not 0. See
+[Hierarchical Priors](doseresponse.qmd#hierarchical-priors) for the model.
 
 One can traverse the spectrum from 'complete pooling of data' to
 'completely separate analyses' through the prior for tau. If the

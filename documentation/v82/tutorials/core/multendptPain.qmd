@@ -584,8 +584,6 @@ Set the following parameters:
 
   - Threshold: 0.25
 
-  - Combine criteria using: Leave as default since we have specified only one QOI
-
 - Success Criteria:
 
   - QOI: Add "Pain: Pr(θ_d-θ\_(Control)\<-0.8); d=Utility; Greatest Pr(UMax)
@@ -593,8 +591,6 @@ Set the following parameters:
   - Condition: \>
 
   - Threshold: 0.75
-
-  - Combine criteria using: Leave as default since we have specified only one QOI
 
 Thus, if the probability of the mean response at the dose with the greatest utility being better than Control by more than the 0.8 is 75% or better the compound will be successful. If the probability that the mean response at dose with the greatest utility is better than Control by more than 0.8, is less than 25% the trial is a failure. For anything not meeting either of these criteria, the trial results are inconclusive. The thresholds for success and futility were determined by examining the results of simulations. The rationale for selection 0.8 as the desired amount of improvement over control was also determined by examining simulation results and the range of clinically meaning differences that were supplied. Additional details will be discussed in the Simulations section.
 
@@ -900,7 +896,7 @@ We can see that with no early stopping for futility (early threshold of 0) if th
 
 ### Interim 1
 
-The details for the early stopping for futility and success criteria are set on the interim 8 tab, we are going to delay the application of early stopping by requiring "minimum information", but this is "belt and braces" just to demonstrate the feature. We leave the "interim 1" unchanged. (we could instead have added the stopping conditions to interim 1, and relied on the "minimum information requirements" to prevent stopping effectively until interim 8 tab. Although we are not allowing early stopping at interims 1 through 7, the response adaptive update of the randomization probabilities will still be occurring.
+The details for the early stopping for futility and success criteria are set on the interim 8 tab, we are also going to require a minimum number of subjects before a rule can be met, but this is "belt and braces" just to demonstrate the feature. We leave the "interim 1" unchanged. (We could instead have added the stopping conditions to interim 1, and relied on the criteria for the number of subjects to prevent stopping until later interims.) Although we are not allowing early stopping at interims 1 through 7, the response adaptive update of the randomization probabilities will still be occurring.
 
 Notice that we have used more relaxed criteria for the final evaluation (0.64) as well as allowing early stopping. This is because the introduction of adaptive allocation has reduced our type-1 error. For those seeing simulation results for a trail using response adaptive randomization (RAR) for the first time this may be surprising, there is a widely held assumption that "early looks at data" result in inflation of type-1 error. But if the looks are used for RAR then usually the reverse is true. In the "Null" setting the preferential allocation of subjects to arms with good response results in those arms experiencing a "random high" having a greater chance to regress to the mean, and thus type-1 errors are reduced.
 
@@ -918,7 +914,9 @@ Otherwise the trial will continue.
 
 We will create a new file for the changes, so choose File-\> Save As, and enter Core-ME-Chronic-Pain-Ex2-Adaptive-2.facts for the new file name, click Save. This new file will automatically load into FACTS.
 
-On the Design-\>Success/Futility Criteria, add and "Interim 8 tab" and enable stopping for both futility and success and set the criteria as follows:
+On the Design-\>Success/Futility Criteria, add an "Interim 8" tab and enable stopping for both futility and success.
+
+The rules use the number of subjects enrolled, so first go to the Quantities of Interest tab and add the operational QOI "Number enrolled", and two decision QOIs that use it: one evaluated at "Combined across all arms", and one evaluated at Greatest Pr(UMax). Then check "Enable advanced features" on the Success/Futility Criteria tab, so that a rule can have more than one criterion (see [Specifying a Rule](../../userguides/core/design/successfutility.qmd#specifying-a-rule)). Set the criteria as follows. Both rules must be AND groups; the futility rule starts as an OR group, so select it and click "Switch AND/OR".
 
 Futility Criteria:
 
@@ -930,7 +928,13 @@ Futility Criteria:
 
   - Threshold: 0.035
 
-- Set Minimum number of Subjects enrolled before trial can stop for futility:150
+- QOI, for the number of subjects enrolled before the trial can stop for futility:
+
+  - "Num. Enrolled; d=Combined across all arms"
+
+  - Condition: \>=
+
+  - Threshold: 150
 
 <!-- -->
 
@@ -944,7 +948,13 @@ Futility Criteria:
 
     - Threshold: 0.98
 
-  - Add an evaluation dose "The Greatest Pr(UMax) and set the Minimum Number of Subjects enrolled on this dose before the trail can stop for success: 30.
+  - QOI, for the number of subjects on this dose before the trial can stop for success:
+
+    - Add "Num. Enrolled; d=Utility; Greatest Pr(UMax)"
+
+    - Condition: \>=
+
+    - Threshold: 30
 
 ![A screenshot of a social media post Description automatically generated](multendptPainattachments/media/image88.png)
 

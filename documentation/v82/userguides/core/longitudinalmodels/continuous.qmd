@@ -23,6 +23,12 @@ $$Y_i\mid \{y_{it}\} = y_{it_m}$$
 In the continuous engine $t_m$ can be any earlier observed
 visit including the baseline value.
 
+If baseline is included, this applies to every subject from the time they are enrolled. A subject who has not
+had a post-baseline visit yet is given their baseline value as their final value, or a change of 0 if the endpoint is
+change from baseline. With fast accrual, an interim analysis can include many such
+subjects. They pull the estimated response of all the arms towards baseline, and make the estimates look more
+precise than they are. The other longitudinal models leave these subjects out of the analysis.
+
 # Linear Regression
 
 :::{.callout-tip}
@@ -120,7 +126,7 @@ The model parameters can be interpreted as follows:
 
 $\theta_d$
 : the estimated mean response at the final visit in
-dose $d$ from the dose response model.
+dose $d$ from the dose response model. The choice of dose response model and its priors therefore affects the imputed values.
 
 $\delta_i$
 : the estimated patient level random effect around the mean final response ($\theta_d$) for the dose $d$ that patient $i$ is randomized to.
@@ -206,6 +212,11 @@ distribution, which uses the selected pair’s final endpoint response $X_{kT}$:
 
 $$Y_{iT} \sim \text{N}(X_{kT}, h_{X_T}^2)$$
 
+The subject's own observed value $Y_{it}$ is always included as one more candidate for $X_{kT}$, with a very small fixed
+weight ($10^{-5}$, compared to a weight of 1 for a pair with $X_{kt} = Y_{it}$). It only makes a difference if no subject in the model instance has
+completed yet, or if all the values $X_{kt}$ are very far (almost 5 times $h_{X_t}$) from $Y_{it}$. The final
+value is then imputed as the subject's own last observed value plus noise with SD $h_{X_T}$.
+
 The bandwidths $h_{X_t}$ and $h_{X_T}$ are selected based on the criterion
 given by Scott (1992). That is,
 
@@ -222,7 +233,7 @@ long as each early visit has more subjects with an observed early
 response and final response than the value entered in “Minimum number of participants with an early visit and final visit needed to estimate kernel bandwidths for that early visit:” then this algorithm runs without regard for user
 input.
 
-If any visit has fewer subjects with early data and final data than the specified minimum number of participants, then instead of
+If the number of subjects with early data and final data for a visit is not greater than the specified minimum number of participants, then instead of
 calculating the values of $h_{X_t}$ or $h_{X_T}$ the input values of "Fixed kernel bandwidth $h_x$:" and
 "Fixed kernel bandwidth $h_y$:" are used.
 
@@ -230,8 +241,8 @@ For $h_x$ and $h_y$, possible starting values are the expected SD of the endpoin
 
 The Kernel Density model is effective and flexible with no model
 assumptions, but its computational overhead is large. Simulations may
-take $\sim 10$ times longer to run, and having no prior model there has to be
-‘in trial’ data before it can come into play.
+take $\sim 10$ times longer to run. It has no prior model, so until there are subjects in the trial with final data it does no
+more than carry the last observation forward, with added noise that has the entered SD $h_y$.
 
 # ITP
 
@@ -250,7 +261,7 @@ dose response model on the doses. $s_{id}$ is a subject
 specific random effect, $k$ is a shape parameter,
 $x_{idt}$ is the time $y_{idt}$ is observed,
 $X$ is the time to final endpoint, and each $\epsilon_{idt}$ is a
-residual error.
+residual error. Times are in weeks.
 
 The ITP model is similar to the Time Course Hierarchical above in that
 both models estimate subject specific component of the response. The
@@ -291,6 +302,9 @@ $k$
 rapid and then diminishing, the prior mean might be -0.5 or -1, if
 subject improvement is expected to be initially slow or non-existent
 then increasing, the prior mean might be 0.5 or 1.
+These values have to be scaled to the length of follow-up, because $k$ is a rate per week. The shape of the curve depends on
+the product $kX$. If $kX=-2$, about 73% of the final effect is reached halfway through the follow-up, and if $kX=2$ about 27%.
+For an endpoint at 24 weeks, values of $kX$ between -5 and 5 correspond to values of $k$ between about -0.2 and 0.2.
 
 $\tau$
 : mean set to the expected SD of the endpoint (“sigma”), with a
@@ -299,6 +313,9 @@ weight of 1.
 $\lambda$
 : mean set to the expected SD of the endpoint (“sigma”), with a
 weight of 1.
+
+The default priors in FACTS have a mean of 1 and an SD of 1, both for $k$ and for every $\theta_d$. They are only
+placeholders, and should be replaced by values that suit the endpoint.
 
 The ITP model implies that the variance of the observations shrinks
 towards 0 with the mean (so early visits have reduced expected responses

@@ -71,20 +71,27 @@ utility. The default posterior probability QOIs are:
 The Ordinal Engine has the following frequentist final
 analyses available. If there are multiple experimental arms, the
 $p$-values can optionally be adjusted using the Bonferroni correction.
-The $p$-values may handle missing values by ignoring them or by imputing
-a specific ordinal outcome chosen by the user.
+All of the $p$-values are one-sided. Subjects who have dropped out can be
+ignored, or can be given the worst ordinal outcome (the lowest ordinal
+index if a higher index is improvement, otherwise the highest). The worst
+outcome is only imputed for subjects who would have reached their final
+visit by the time of the analysis. Subjects who are still in follow-up are
+not included.
 
 ## Utility $t$-test
 
 One option is to perform a $t$-test on the utility values observed,
 comparing each experimental arm to control, in the same way as with a
-continuous endpoint.
+continuous endpoint. A higher utility is always considered better,
+whichever direction is chosen for the ordinal index.
 
 ## Wilcoxon-Mann-Whitney test
 
 FACTS will also perform a Wilcoxon-Mann-Whitney (rank sum) test
 comparing each experimental arm to control. FACTS adjusts for ties in
-computing the $p$-value.
+computing the $p$-value. The $p$-value is calculated from the Normal
+approximation to the distribution of the rank sum statistic, without a
+continuity correction.
 
 ## Proportional odds likelihood ratio test
 
@@ -182,6 +189,9 @@ used in p-values comparing treatments to control with respect to the probability
 a success.  "Better" than a specified value here is taken to mean a more favorable 
 ordinal index (a higher index if high values are good, or a lower index if low values
 are good), regardless of which utility values have been entered.  
+
+If the worst ordinal value is chosen, every outcome would be a success. In that case
+FACTS uses the next better value instead, so that only the worst outcome counts as a failure.  
 
 ## Clinically significant difference
 

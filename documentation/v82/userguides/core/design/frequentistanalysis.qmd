@@ -13,9 +13,16 @@ format:
 ---
 
 On the Frequentist Analysis tab the user can specify that some standard
-frequentist analyses be performed at trial analyses. The
-frequentist analysis tab is completely separate from, and independent of,
-any p-value QOIs that have been defined. The analyses specified on this tab cannot be used for simulated trial decisions - they are for storing in output only.
+frequentist analyses be performed at trial analyses. The analyses specified on this tab do not depend on which
+p-value QOIs have been defined, and they cannot be used for simulated trial decisions - they are for storing in output only.
+
+For continuous and dichotomous endpoints, the analyses on this tab do use two settings from the bottom of the [Quantities of Interest](../qois/index.qmd#p-values) tab:
+
+-   The super-superiority or non-inferiority margin. It is included in the t-statistic and the p-values, but not in the estimated treatment effect
+    or its confidence interval. With a margin, the p-value and the confidence interval therefore answer different questions.
+
+-   The choice of the Fisher exact test (dichotomous endpoint only). It replaces the unadjusted and the Bonferroni adjusted p-values. The t-statistic and
+    the confidence interval do not change.
 
 Each specified analysis can be conducted using a variety of ways of handling missingness. Select all ways of handling missingness that are desired:
 
@@ -70,7 +77,7 @@ be calculated for each missingness handling method checked:
 
     1.  test statistic,
 
-    2.  (p-value)[## "1-sided p-value is reported in all the frequentist results. This is done in order to be consistent with comparisons with 1-sided α-values elsewhere."],
+    2.  (p-value)[## "1-sided p-value is reported in all the frequentist results, except for the trend test. This is done in order to be consistent with comparisons with 1-sided α-values elsewhere."],
 
     3.  confidence interval for the mean difference,
 
@@ -93,8 +100,8 @@ be calculated for each missingness handling method checked:
 3.  Using the general trend test calculate the t-test statistic and
     p-value using user supplied contrast coefficients.
 
-If neither placebo nor an active comparator are simulated, a difference from
-0 is assessed for each dose arm and [Dunnett](#dunnett "Dunnett CW. A multiple comparison procedure for comparing several treatments with a control. Journal of the American Statistical Association. 1955; 50: 1096-1121.")-adjusted calculations are not carried out.
+If neither placebo nor an active comparator are simulated, each dose arm is compared with the
+"Frequentist response to compare to" that is entered at the bottom of the Quantities of Interest tab.
 
 If high values of the endpoint are good, P-values are calculated using a one-sided t-test testing
 $$H_0: \mu_T < \mu_C$$
@@ -102,18 +109,42 @@ against
 $$H_1: \mu_T \ge \mu_C$$
 with $\mu_T$ being the true treatment response mean and $\mu_C$ being the true control response mean. If low values of the endpoint are good, then the signs of the hypotheses are flipped.
 
+## How the tests are calculated
+
+The p-value QOIs are calculated in the same way.
+
+-   **One model for all arms.** The arms are not analyzed in pairs. All the arms are fitted together in one linear model, and the variance is pooled over all
+    the arms that have data, including the active comparator and arms that have been dropped. The t-tests have $N - A$ degrees of freedom, where $N$ is the number of
+    subjects analyzed and $A$ is the number of arms with data. The p-value of a dose can therefore change when data are added on another dose.
+
+-   **Baseline.** If baseline is simulated, the baseline score is included in the model as a covariate (an analysis of covariance), also when the
+    endpoint is change from baseline. This takes one more degree of freedom. The estimated response of each arm is then adjusted to the average baseline.
+
+-   **Confidence intervals.** The interval is the estimate plus or minus $t_{1-\alpha}$ standard errors, where $\alpha$ is the one-sided alpha entered on this tab. It is a two-sided
+    interval with a confidence level of $1 - 2\alpha$. A one-sided alpha of 0.025 gives a 95% interval, and 0.05 gives a 90% interval.
+
+-   **Multiplicity adjustments.** The Bonferroni p-value is the unadjusted p-value multiplied by $k$ (and at most 1). The Bonferroni interval uses $\alpha/k$. $k$ is the number of arms that
+    have at least one subject in the analysis, not counting the control and the active comparator. The Dunnett adjustment is for the same $k$ comparisons. The
+    active comparator only has an unadjusted p-value.
+
+-   **Trend test.** The p-value of the trend test is *two-sided*. It tests whether the contrast of the arm estimates differs from 0 in either direction, so
+    a small p-value does not by itself show that the response improves with dose. FACTS subtracts the mean from the contrast coefficients that are entered, so that they sum to 0.
+    Only the spacing between them matters. The active comparator and the margin are not used in the trend test.
+
 # Dichotomous Endpoints
 
 At the end of each simulated trial the following frequentist values will
 be calculated for each missingness handling method checked:
 
-1.  Using the methodology described by [Agresti](#agresti "Agresti, A. 2002.  Categorical Data Analysis. Second Edition. Wiley."), [Mee](#mee "Mee, R. W. 1984. Confidence bounds for the difference between two probabilities. Biometrics. 40, 1175-1176.") and [Nurminem](#nurminem "Nurminen, M. 1986. Confidence intervals for the ratio and difference of two binomial proportions. Biometrics. 42, 675-676.") for comparing the difference of proportions:
+1.  Unadjusted comparisons with control of the difference of proportions. With the "Normal approximation" the test is a t-test on the 0/1 responses, using
+    [the same linear model](#how-the-tests-are-calculated) as for a continuous endpoint. The confidence interval is a score interval, using the methodology described by [Agresti](#agresti "Agresti, A. 2002.  Categorical Data Analysis. Second Edition. Wiley."), [Mee](#mee "Mee, R. W. 1984. Confidence bounds for the difference between two probabilities. Biometrics. 40, 1175-1176.") and [Nurminen](#nurminem "Nurminen, M. 1986. Confidence intervals for the ratio and difference of two binomial proportions. Biometrics. 42, 675-676."). It
+    uses only the data on the two arms that are compared, so it does not always agree exactly with the p-value. The output is:
 
     1.  test statistic,
 
     2.  p-value,
 
-    3.  95% confidence interval for the difference in proportions,
+    3.  confidence interval for the difference in proportions, at the two-sided level $1 - 2\alpha$,
 
     4.  marginal probabilities of significance.
 
@@ -124,7 +155,7 @@ be calculated for each missingness handling method checked:
 
     2.  p-value,
 
-    3.  95% confidence interval for the difference in proportions,
+    3.  confidence interval for the difference in proportions, at the two-sided level $1 - 2\alpha$,
 
     4.  marginal probabilities of significance.
 
@@ -141,8 +172,8 @@ the null hypothesis should be greater or equal to 5 for both groups. In
 cases where this is not guaranteed, Fisher’s exact test is recommended
 when strict type 1 error control is required.
 
-If neither placebo nor active comparator are specified, a difference from 0
-is assessed for each dose arm and [Dunnett](#dunnett "Dunnett CW. A multiple comparison procedure for comparing several treatments with a control. Journal of the American Statistical Association. 1955; 50: 1096-1121.")-adjusted calculations are not carried out.
+If neither placebo nor active comparator are specified, each dose arm is compared with the
+"Frequentist rate to compare to" that is entered at the bottom of the Quantities of Interest tab.
 
 # Time-to-Event Frequentist Analysis
 
@@ -165,11 +196,33 @@ performed:
 
 2.  Median survival times based on the Kaplan-Meier method.
 
-3.  For the predictor, descriptive statistics are computes – a 7 number
-    summary for a continuous predictor, percentages for the dichotomous
-    predictor, and median time, average hazard, and a cox model with
-    predictor as covariate are computed for a time to event predictor.
+3.  For a predictor, descriptive statistics for each arm:
+
+    1.  Continuous predictor: the mean, the SD and a 7 number summary (minimum, 10th, 25th, 50th, 75th and 90th percentiles, maximum).
+
+    2.  Dichotomous predictor: the response rate.
+
+    3.  Time-to-event predictor: the Kaplan-Meier median time to the predictor event.
+
+4.  For a continuous or dichotomous predictor, a Cox model of the final event that includes the predictor as a covariate as well as the treatment arms. Subjects whose
+    predictor has not been observed are left out.
+
+The tests are calculated as follows:
+
+-   The log-rank and Wilcoxon tests compare one arm at a time with control, using only the data on those two arms. The Wilcoxon test is the
+    Gehan version, in which each event time is weighted by the number of subjects still at risk. A negative test statistic means that there were fewer events on the
+    treatment arm than expected.
+
+-   The Cox model is one model with all the arms, with control as the reference. Ties are handled with Efron's method, and the p-value is from a Wald test.
+
+-   All p-values are one-sided, in the direction of benefit (fewer events if an event is bad, more events if it is good). No
+    superiority or non-inferiority margin is applied.
+
+-   The confidence interval of the hazard ratio has a two-sided confidence level of $1 - 2\alpha$, where $\alpha$ is the one-sided alpha entered on this tab.
+
+-   The median survival time is the first time at which the Kaplan-Meier estimate is below 0.5. If the estimate is exactly 0.5 over an interval, it is the midpoint of the interval. It
+    is not available if the estimate does not go below 0.5.
 
 The following variations for adjusting the alpha level for multiple
 comparisons should be available using the user-specified 1-sided alpha:
-unadjusted, and Bonferonni adjusted.
+unadjusted, and Bonferroni adjusted. The Bonferroni adjustment is for the number of arms that have at least one subject, not counting the control and the active comparator.

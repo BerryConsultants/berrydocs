@@ -48,8 +48,8 @@ this is reached (which might be never).
 If specifying interims based solely on information, the table
 on the "Interims" tab determines when the analyses will be triggered.
 Each interim is defined individually by the number of
-patients/observations that have satisfied some criteria. If information is
-If information is defined as Subjects Enrolled, then interim are triggered
+patients/observations that have satisfied some criteria.
+If information is defined as Subjects Enrolled, then interims are triggered
 immediately upon enrollment of the subject satisfying the criteria. If
 information is defined as completers or opportunity to complete, then interims
 are triggered immediately upon the visit being reached that satisfies the
@@ -66,10 +66,21 @@ option as to whether interims should continue after full accrual, or
 discontinue.
 
 Interims defined by the number of subjects enrolled all take place by
-the time of full accrual; any interim defined at more subjects than the
-maximum sample size is ignored. Interims defined by completers or by
+the time of full accrual. If the last interim in the table is at or above
+the maximum sample size, then an interim is performed when the last
+subject is enrolled, and there are no further interims. This interim at full accrual is in
+addition to the final analysis, which still takes place once
+follow-up is complete. It uses the success/futility criteria that
+apply to its position in the sequence of interims. For example, if a trial of at most 200
+subjects has interims at 100, 150 and 250 subjects enrolled, then its 3^rd^ interim
+is performed when the 200^th^ subject is enrolled. The interims can be above the
+maximum sample size when the [Study > Variants](../study/continuous.qmd#variants) tab is used
+to simulate a smaller trial.
+
+Interims defined by completers or by
 opportunity to complete can take place after full accrual, as enrolled
-subjects reach the specified visit.
+subjects reach the specified visit. If the specified number is never reached,
+for example because too many subjects drop out, then the interim does not take place.
 
 ## Time-to-Event Endpoint
 
@@ -88,6 +99,20 @@ Information can be defined in terms of:
 
 Outside of the new types of information, the time-to-event triggers work
 in exactly the same way that continuous and dichotomous triggers do.
+
+An interim defined by a number of events takes place at the time of the event that brings the total to
+that number.
+
+The final analysis takes place at the earliest of:
+
+-   the time of the event that brings the total to the maximum number of events,
+
+-   the end of the specified follow-up after the last subject was enrolled,
+
+-   the time at which every subject has had an event, dropped out or reached their maximum follow-up.
+
+The same rule applies if the trial stops early and follow-up continues, but for the subjects enrolled so far. The
+maximum number of events can therefore still end the follow-up.
 
 # Subject Follow-up Options
 
@@ -134,3 +159,9 @@ will have to opportunity to observe their final endpoint for subsequent
 analyses. If the box is not checked then incomplete subjects on an arm
 that is dropped will never have future endpoint values observed. This
 box is not checked by default.
+
+If all of the study arms have been dropped, the trial stops for futility at that interim.
+Follow-up then depends on both options: if “Continue follow-up if study stopped for early
+futility” is not checked, there is no further follow-up of any subject. If it is checked, the
+subjects on the control arms are followed up, and the subjects on the dropped arms are only
+followed up if “Continue follow-up if arm dropped” is also checked.

@@ -280,11 +280,13 @@ As stated above, the trial will be judged a success if at the end of the trial:
 
 - and the dose most likely to be ED90 has a greater than 90% posterior probability that its mean improvement is better than Active Comparator.
 
+Each rule will have two criteria, so check "Enable advanced features" at the top right of the tab. Without this option each rule can only have one criterion (see [Specifying a Rule](../../userguides/core/design/successfutility.qmd#specifying-a-rule)).
+
 Set the following parameters for Success Criteria:
 
 1^st^ Criteria
 
-Click the Add row, then:
+Click "Add Criterion", then:
 
 - Select the QOI: Pr(θ_d - θ\_(Control)\>0.1); d=Greatest Pr(EDq relative to Control: Quantile=0.9)
 
@@ -294,7 +296,7 @@ Click the Add row, then:
 
 2^nd^ Criteria
 
-Cick the Add row, then:
+Click "Add Criterion", then:
 
 - Select the QOI: Pr(θ_d \> θ\_(AC)); d=Greatest Pr(EDq relative to Control: Quantile=0.9)
 
@@ -302,7 +304,7 @@ Cick the Add row, then:
 
 - Enter a threshold of 0.90
 
-Select: Combine criteria using: AND
+The two criteria should be in an AND group, which is the default for a success rule. If they are not, select the group and click "Switch AND/OR".
 
 We could define the futility criteria as the exact compliment of these, but instead we'll use more stringent futility criteria and leave a possible band of "inconclusive" outcome.
 
@@ -316,7 +318,7 @@ Set the following parameters for Futility Criteria:
 
 1^st^ Criteria
 
-Click the Add row, then:
+Click "Add Criterion", then:
 
 - Select the QOI: Pr(θ_d - θ\_(Control)\>0.1); d=Greatest Pr(EDq relative to Control: Quantile=0.9)
 
@@ -326,7 +328,7 @@ Click the Add row, then:
 
 2^nd^ Criteria
 
-Click the Add row, then:
+Click "Add Criterion", then:
 
 - Select the QOI: Pr(θ_d \> θ\_(AC)); d=Greatest Pr(EDq relative to Control: Quantile=0.9)
 
@@ -334,7 +336,7 @@ Click the Add row, then:
 
 - Enter a threshold of 0.50
 
-Select: Combine criteria using: OR
+The two criteria should be in an OR group, which is the default for a futility rule. If they are not, select the group and click "Switch AND/OR".
 
 ![](continuousFEVattachments/media/image14.png)
 
@@ -670,9 +672,39 @@ Stop accrual early for futility if there are at least 100 subjects randomized an
 
 - OR the dose most likely to be ED90 has a less than 10% posterior probability that its mean improvement is better than Active Comparator.
 
-Select the following parameters
+We also want at least 20 subjects on the arm that is most likely to be the ED90 before we stop for futility. To use the numbers of subjects in the rule, go to the Quantities of Interest tab and:
 
-- Select Futility Criteria
+- add the operational QOI "Number enrolled"
+
+- add two decision QOIs that use it: one evaluated at "Combined across all arms", and one evaluated at Greatest Pr(EDq relative to Control: Quantile=0.9).
+
+Then, on the Success/Futility Criteria tab, select the following parameters
+
+- Select Early Futility Criteria
+
+- Select the top level group. For a futility rule it starts as an OR group, so click "Switch AND/OR" to make it an AND group.
+
+- Add a criterion to this AND group for the total number of subjects enrolled:
+
+  - Select the QOI: Num. Enrolled; d=Combined across all arms
+
+  - Select a Condition of \>=
+
+  - Enter a threshold of 100 (this is not strictly necessary as the first interim is not until 100 subjects are enrolled)
+
+<!-- -->
+
+- Add another criterion to this AND group for the number of subjects on the arm with the greatest probability of being the ED90:
+
+  - Select the QOI: Num. Enrolled; d=Greatest Pr(EDq relative to Control: Quantile=0.9)
+
+  - Select a Condition of \>=
+
+  - Enter a threshold of 20
+
+<!-- -->
+
+- With the AND group selected, click "Add AND/OR Subgroup". This adds an OR group. Select it, and add the next two criteria to it.
 
 - Add a QOI:
 
@@ -692,15 +724,7 @@ Select the following parameters
 
   - Set Threshold 0.10
 
-<!-- -->
-
-- Select Combine criteria using: OR. The trial will only stop if either criteria is met.
-
-- Set Minimum Information Required to be 100 total subjects enrolled (this is not strictly necessary as the first interim is not until 100 subjects are enrolled).
-
-- Set the Evaluation Dose to be Greatest Pr(EDq relative to Control: Quantile=90)
-
-  - Set the Minimum Number of Subjects Enrolled to be 20, this is the minimum number of subjects on the arm with the greatest probability of being the ED90.
+The trial will stop if either of the two efficacy criteria in the OR group is met, and both of the criteria on the number of subjects are met.
 
 We will not stop accrual early for success.
 
@@ -820,11 +844,13 @@ We allow stopping early for futility if there are at least 140 subjects randomiz
 
 - OR the posterior probability of being better than Active Comparator, at the dose with the greatest probability is less than 2.5%. (This probability tends to be lower than the probability of beating Control, and the threshold needs to be reduced to prevent early stopping for futility in the 'early' and 'late' scenarios.
 
-Select the following parameters:
+The rule has the same structure as before: an AND group that contains the criterion on the number of subjects, and an OR subgroup that contains the two efficacy criteria. Select the following parameters:
 
-- Select Futility Criteria
+- Select Early Futility Criteria
 
-- Add a QOI:
+- In the AND group, change the threshold for "Num. Enrolled; d=Combined across all arms" to 140, and delete the criterion for the number of subjects on the ED90 arm.
+
+- In the OR subgroup, replace the two efficacy criteria. Add a QOI:
 
   - Select Pr(θ_d - θ\_(Control)\>0.1); d=Greatest probability over all doses
 
@@ -842,13 +868,9 @@ Select the following parameters:
 
   - Set Threshold 0.025
 
-<!-- -->
+The trial will stop if either of the two efficacy criteria is met and at least 140 subjects are enrolled.
 
-- Select Combine criteria using: OR. The trial will only stop if either criteria is met.
-
-- Set Minimum Information Required to be 140 total subjects enrolled.
-
-Unlike when targeting the ED we do not we do not set a minimum subjects to be on the Pr(MED relative to Control: Delta=0.2) -- because as noted above, in the Null scenario its very likely there will be no MED dose identified, in which case the minimum subjects criteria would not be met.
+Unlike when targeting the ED we do not require a minimum number of subjects on the Pr(MED relative to Control: Delta=0.2) dose -- because as noted above, in the Null scenario its very likely there will be no MED dose identified, in which case a criterion on its number of subjects would not be met.
 
 We will not stop accrual early for success.
 

@@ -563,9 +563,9 @@ the main model. In it all groups have a common treatment effect,
 $\theta_{g} = \theta$ for all $g$, with prior
 $\theta\sim N\left( \mu_{p},s_{p}^{2} \right)$ from the across groups
 prior mean and SD. The control model and its priors are the same as in
-the main model. For a dichotomous endpoint the across groups difference
-in response rates is calculated at the average of the $\gamma_{g}$
-across the groups.
+the main model. For a dichotomous endpoint $\theta$ is a common log-odds
+ratio, and the across groups difference in response rates is calculated
+at the average of the $\gamma_{g}$ across the groups.
 
 ### Groups modeled separately
 
@@ -1007,6 +1007,21 @@ F tests:
   p-value, and an overall treatment difference (the average of the
   group differences, weighted by the number of subjects in each group).
 
+  Each F test compares the full model with a model without some of the terms:
+
+  - The group test compares it with a model with only the treatment effect. It
+    tests the group effect and the interaction together, so it can also be
+    significant because the treatment effect differs between groups.
+
+  - The treatment test compares it with a model with only the group
+    effects. It tests whether there is a treatment effect in at least one
+    group. It is not a test of the overall treatment difference, and can be
+    significant when effects in different groups are in opposite
+    directions.
+
+  - The interaction test compares it with a model with the group and treatment
+    effects.
+
 - Without a control arm the model is Response = Group, plus Baseline if
   baseline is included. The output gives the F test p-value for the
   group effect and, for each group, the difference between the group
@@ -1039,6 +1054,13 @@ With a control arm the tests are:
   exact and two-sample binomial (Normal approximation) tests comparing
   treatment with control, and the difference in response rates with its
   confidence interval.
+
+The Breslow-Day p-value is from a chi-squared goodness-of-fit test of a
+logistic model with a common odds ratio. It is close to, but not exactly
+the same as, the Breslow-Day statistic in other software. The
+Cochran-Mantel-Haenszel test also uses a continuity correction. The p-value of
+a test that cannot be calculated, for example because there is no data on an
+arm or because all the subjects have the same response, is 1.
 
 Without a control arm the tests are a chi-squared test of whether the
 response rate differs between groups and, within each group, a binomial
@@ -1225,18 +1247,36 @@ X close to the observed interim for which a final value is being
 imputed; smaller h<sub>y</sub> would reflect an expected conditional
 variance of the final visit given the interim value.
 
-The parameters are the
+The parameters are:
 
-- Initial value for h<sub>y</sub>, the ‘noise’ added to the sampled
-  endpoint value
+- **Kernel bandwidth h<sub>y</sub>** – the initial value for
+  h<sub>y</sub>, the ‘noise’ added to the sampled endpoint value.
 
-- Kernel minimum number of subjects – the minimum number of subjects in
-  the model who must have final endpoint data before the h<sub>x</sub>
-  and h<sub>y</sub> are updated based on the observed variances and
-  correlation.
+- **Kernel minimum number of subjects** – the minimum number of subjects
+  in the model who must have final endpoint data before h<sub>x</sub>
+  and h<sub>y</sub> are calculated from the data. Whatever value is
+  entered, at least 3 such subjects are needed, and their values must
+  vary both at the visit and at the final visit.
 
-- Initial value for h<sub>x</sub>, the ‘width’ of the normal kernel used
-  for sampling
+- **Standard deviation of prior mean h<sub>x</sub>** – the initial value
+  for h<sub>x</sub>, the ‘width’ of the normal kernel used for sampling.
+
+Once there are enough subjects with final endpoint data, the bandwidths
+for a visit are calculated from the data, and the initial values are no
+longer used:
+
+$$h_{x} = s_{x}h,\quad h_{y} = s_{y}h,\quad h = \left( 1 - \rho^{2} \right)^{5/12}\left( 1 + \frac{\rho^{2}}{2} \right)^{- 1/6}n^{- 1/6}$$
+
+where $n$ is the number of subjects in the model with final endpoint
+data and a value at the visit, $s_{x}$ and $s_{y}$ are the standard
+deviations of their values at the visit and at the final visit, and
+$\rho$ is the correlation between the two (a value above 0.99 is treated
+as 0.99). The bandwidths are recalculated at every analysis.
+
+If no subject in the model has final endpoint data yet, or the values of
+all those who have are very far from the observed interim value, the
+subject’s own last observed value is used in place of a sampled final
+endpoint value, and the noise with SD h<sub>y</sub> is added to it.
 
 ![Longitudinal model - kernel density](./EDCont/media/image46.png){#fig-fig46cont}
 
@@ -1248,7 +1288,17 @@ simpler as there is no group selector list.
 This model fits the responses at all the visits with a curve whose shape
 is controlled by a single parameter *k*. It also has per subject and per
 visit random effect variables which are scaled by the same curve, so
-they are smaller at earlier visits.
+they are smaller at earlier visits. For subject $i$ in group $g$ on arm
+$a$ the response at visit $t$ is
+
+$$y_{i,t} = f_{t}\left( \omega_{g,a} + s_{i} + \epsilon_{i,t} \right),\quad f_{t} = \frac{1 - e^{kv_{t}}}{1 - e^{kv_{T}}},\quad s_{i}\sim N\left( 0,\tau^{2} \right),\quad \epsilon_{i,t}\sim N\left( 0,\lambda^{2} \right)$$
+
+where $v_{t}$ is the time of visit $t$, $T$ is the final visit and
+$\omega_{g,a}$ is the mean final response in the group and arm. $k$,
+$\tau$ and $\lambda$ are estimated for each model instance.
+$\omega_{g,a}$ is always estimated separately for each group and arm. It
+is a parameter of the longitudinal model only, estimated from the visit
+data; it is not the estimate from the control and treatment models.
 
 The user specifies:
 
@@ -1267,6 +1317,16 @@ The user specifies:
   distribution for lambda squared (thus
   $E\left( \frac{1}{\lambda^{2}} \right) = \frac{1}{{\acute{\lambda}}^{2}}$
   where $\acute{\lambda\ }$ is the lambda prior mean).
+
+- In the grid with a row for each group, **Control Mean**, **Control
+  SD**, **Treatment Mean** and **Treatment SD**: the mean and standard
+  deviation of a Normal prior for $\omega_{g,a}$, the mean final response
+  on the control arm and on the treatment arm of the group. If the
+  response is analyzed as change from baseline, these are on the change
+  from baseline scale. The default mean of 1 and SD of 1 is only weak if
+  the responses themselves are small compared with 1. In other cases it
+  can strongly influence the imputed values, so set the SD to a value
+  that is large compared with the plausible range of the mean response.
 
 ![](./EDCont/media/image47.png){#fig-fig47cont}
 
@@ -1473,8 +1533,8 @@ recruited cannot take place after full accrual.
 In ED adaptation is limited to stopping groups and stopping the whole
 trial, thus while it is sensible to ensure that first interims decisions
 are not taken until sufficient early subjects have completed, there are
-conditions that can be specified (minimum number of subjects recruited
-in the trial and minimum number subjects recruited in a group) on the
+conditions that can be specified (a minimum amount of information
+in the trial and a minimum amount of information in a group) on the
 ‘Design \> Stopping Criteria’ tab that can be used to prevent interims
 being acted on too early within specific groups.
 
@@ -1507,25 +1567,28 @@ of the final analysis, has not yet been observed at that analysis: the
 subject is censored at that time.
 
 If defining interims by information, then each interim is defined
-individually, by number of patients/observations and if information is
-interms of completers, then the week of the visit that is being used to
-define “complete”. Successive interims must be in terms of the same or
-more observations at the same or later visit, and either the visit or
-the number of observations needs to be greater than the previous
-interim.
+individually, by the number of subjects recruited or the number of events,
+depending on the type of information selected above. Each interim
+must be at a greater number than the previous interim.
 
 ![Specifying interims by event](./EDTTE/media/image44.png){#fig-fig44tte}
 
 In addition in this section there are options that allow user to specify
 whether to continue to follow-up subjects if a group or the whole study
-stops early, and (if interims are governed by time, completers or
-events) whether interims should continue after full accrual.
+stops early, and (if interims are defined by time) whether interims
+should continue after full accrual. By default they do; checking
+“Discontinue interim analysis beyond study enrollment” stops them. Interims defined by
+the number of events take place when that number of events has been observed, whether or
+not accrual is complete. If the number would only be reached at the end of the
+follow-up of the last subject, or never, the interim does not take place and the next
+analysis is the final analysis. Interims defined by the number of subjects recruited
+cannot take place after full accrual.
 
 In ED adaptation is limited to stopping groups and stopping the whole
 trial, thus while it is sensible to ensure that first interim decisions
 are not taken until sufficient early subjects have completed, there are
-conditions that can be specified (minimum number of subjects recruited
-in the trial and minimum number subjects recruited in a group) on the
+conditions that can be specified (a minimum amount of information
+in the trial and a minimum amount of information in a group) on the
 ‘Design \> Stopping Criteria’ tab that can be used to prevent interims
 being acted on too early within specific groups.
 
@@ -1585,9 +1648,12 @@ The stopping criteria available are:
     Success CSD or worse than control by the Futility CSD.
 
   - In addition there can be a required minimum information on the group
-    before it can stop where information is the number of subjects
-    enrolled or events observed. (If interim timing is defined by
-    events, then minimum information can only be by events).
+    before it can stop. For a continuous or dichotomous endpoint,
+    information is counted in the same way as for the interims: the
+    number of subjects enrolled, the number of completers, or the number of
+    subjects with the opportunity to complete. For a time-to-event endpoint, a
+    minimum number of subjects enrolled and a minimum number of events
+    can both be specified, and both must be reached.
 
   - For each group stopping can be decided only on that group’s results
     or (if Across Groups is enabled for early stopping) the Across
@@ -1656,6 +1722,18 @@ Note:
     full accrual), its outcome is decided by the final evaluation, as
     for a group that recruited to its cap.
 
+8.  The study only stops early for success or futility when the study
+    stopping rule is met, that is, when the groups selected by “Study to stop
+    if …” have stopped. If every group has stopped recruiting but the
+    study stopping rule has not been met, recruitment ends because
+    there is no group left to recruit to. This does not count as an
+    early success or an early futility of the study. The study outcome is
+    decided by the final evaluation – late success, late futility or
+    inconclusive – even though the study did not reach its
+    maximum sample size. In particular, if no group is selected by
+    “Study to stop if …”, the study outcome is never early success or
+    early futility.
+
 :::{.panel-tabset}
 
 ### Continuous
@@ -1696,9 +1774,12 @@ Note:
     boxes in the row in the table for that group..
 
   - “Minimum total subjects”: allows the user to specify an overall
-    minimum number of subjects that must be accrued before the study can
-    stop for futility (only available if information is defined by
-    subjects enrolled on the Interim tab).
+    minimum amount of information that must be collected before the study can
+    stop for futility. If information is defined by completers, or by subjects
+    with the opportunity to complete, on the Interims tab, then the label changes to
+    “Min total completers” or “Min total completers (opportunity)” and the
+    minimum is a number of those. The minimum only applies to stopping the
+    study. A group can stop before it is reached.
 
   - “Minimum total events”: allows the user to specify an overall
     minimum number of events that must be observed before the study can
@@ -1761,14 +1842,39 @@ Note:
       combined by AND”). One of these groups can be the ‘across groups’
       analysis.
 
-    - “Min subj in group before stopping”: The minimum number of
-      subjects that must have been accrued in the group before the
-      stopping criteria for that group are evaluated. (Only available if
-      information on the Interim tab is defined by subjects enrolled.)
+    - “Min subjects in group before stopping”: The minimum amount of
+      information the group must have before its stopping criteria can be
+      met. The amount is counted, and the column is labeled, according to
+      the type of information that is selected on the Interims tab:
 
-    - “Min events in group before stopping”: The minimum number of
+      - If information is subjects enrolled (or events, for a
+        time-to-event endpoint), it is the number of subjects recruited to the group.
+
+      - If information is completers, the column is labeled “Min completers in group
+        before stopping”. It is the number of subjects in the group who have
+        completed the visit that is specified for the interim. Subjects
+        who dropped out before that visit are not counted.
+
+      - If information is opportunity to complete, the column is labeled “Min completers (opp)
+        in group before stopping”. It is the number of subjects in the
+        group who were recruited long enough ago to have had that visit, whether
+        or not they dropped out.
+
+      If the interims are defined by time, the visit is the one
+      specified for the first interim. Otherwise it is the visit of the current interim, so
+      if later interims are defined by a later visit, the minimum is
+      also counted at that later visit. On the “Across groups” row the
+      minimum is for the total over all the groups.
+
+      If the group stopping rule is met by either the group or the across
+      groups criteria, this minimum only applies to the group’s own
+      criteria. The group can then stop on the across groups criteria
+      before it has reached its own minimum.
+
+    - “Min events in group before stopping” (time-to-event endpoint
+      only): The minimum number of
       events that must have been observed in the group before the
-      stopping criteria for that group are evaluated.
+      stopping criteria for that group can be met.
 
 - The Success Criteria parameters are all similar to their futility
   criteria counterparts. There are three differences:

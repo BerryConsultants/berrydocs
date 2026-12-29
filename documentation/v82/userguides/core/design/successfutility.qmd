@@ -45,7 +45,9 @@ rule must be specified as the complement of the success rule to make it true.
 : Early Futility is achieved if and only if the trial meets the futility condition
 at an interim analysis, and does not meet the success criteria at the final analysis.
 The final analysis criteria must not be met whether or not subjects were selected
-to follow-up after an early success decision.
+to follow-up after an early futility decision. A trial that stops because all of its
+study arms have been [dropped](allocation.qmd#arm-dropping) is treated in the same way
+as a trial that meets the futility condition at that interim.
 
 5\. Success to Futility Flip-Flop
 : Success to Futility Flip-Flop is achieved if and only if the trial meets the
@@ -56,7 +58,7 @@ subjects are followed up after the early success decision.
 6\. Futility to Success Flip-Flop
 : Futility to success flip-flop is achieved if and only if the trial meets the
 futility condition at an interim analysis, but meets the success condition at the
-final analysis. Futility to Fuccess Flip-Flops can be achieved whether or not
+final analysis. Futility to Success Flip-Flops can be achieved whether or not
 subjects are followed up after the early futility decision.
 
 7\. Inconclusive
@@ -72,6 +74,67 @@ success at an interim analysis will end up as an Early Success or a Success to
 Futility flip-flop. An adaptive trial that stops enrolling for early futility will result
 in Early Futility or Futility to Success flip-flop.
 
+# Specifying a Rule
+
+The early success, early futility, late success and late futility rules are all
+specified in the same way. A rule is made of one or more criteria, and each
+criterion compares a decision QOI with a threshold.
+
+## Adding a criterion
+
+Click "Add Criterion" in the panel of the rule and select:
+
+-   the decision QOI (see [Decision Quantities](../qois/index.qmd#decision-quantities)),
+
+-   the condition: $>$, $\geq$, $<$, $\leq$ or $=$, and
+
+-   the threshold.
+
+If the QOI is a true/false trial status, such as “Still Accruing”, then the only condition
+is $=$ and the threshold is 1 for true or 0 for false.
+
+Note the difference between the strict and the non-strict comparisons when the QOI is
+a count: "Num. Enrolled $>$ 50" is not met with exactly 50 subjects, but
+"Num. Enrolled $\geq$ 50" is.
+
+Use "Edit Criterion" and "Delete Criterion" to change or remove the selected criterion.
+
+If the value of a decision QOI cannot be calculated at an analysis (it is reported as
+-9999 in the output files), then any criterion that uses it is not met at that analysis,
+whichever condition is used.
+
+## Combining criteria with AND and OR
+
+By default each rule consists of a single criterion. To use more than one, check
+"Enable advanced features" at the top right of the Success/Futility Criteria tab. The
+criteria of a rule are then held in a group, and the group is either:
+
+-   an **AND** group, which is met only if all of its members are met, or
+
+-   an **OR** group, which is met if at least one of its members is met.
+
+A new success rule starts as an AND group and a new futility rule starts as an OR group.
+Select a group and click "Switch AND/OR" to change its type.
+
+The members of a group can be criteria or other groups. "Add AND/OR Subgroup" adds a group
+inside the selected group. The new subgroup has the opposite type to the group that
+contains it, and it can be switched like any other group. This allows rules such as:
+
+> (Pr($\theta_d - \theta_0 > 0$) > 0.95 AND Num. Enrolled < 100) OR
+> (Pr($\theta_d - \theta_0 > 0$) > 0.90 AND Num. Enrolled $\geq$ 100)
+
+The "Criteria satisfied if:" box shows the complete rule as it will be evaluated.
+
+If "Enable advanced features" is unchecked again, every rule, at every interim and at the
+final evaluation, is reduced to a single criterion. FACTS asks for confirmation before
+doing this.
+
+::: {.callout-note}
+Versions of FACTS before 8.0 had a "Combine criteria using:" option of AND or OR for each rule
+instead of groups. When a design from one of those versions is opened, "Enable advanced
+features" is checked and its rules are kept as a single AND group or a single OR group.
+:::
+
 # Final Evaluation
 
 On the Final Evaluation tab, the user can specify rules for
@@ -81,12 +144,8 @@ The left column of the Final Evaluation tab contains the specification of the
 trial final futility rule, and the right column contains the specification of
 the final success rule.
 
-To add a decision rule, click the "Add..." button within the appropriate column,
-select a decision quantity QOI, a comparison inequality sign, and a threshold.
-Final success and final futility criteria can each have multiple components to them,
-and the selection at the bottom of the column called "Combine criteria using:"
-dictates if success or futility should be declared if every single criteria is met
-(AND) or if any criteria is met (OR).
+See [Specifying a Rule](#specifying-a-rule) for how to add criteria to a rule and how to
+combine them.
 
 The success and futility rules need not be complementary - there can be trials
 that do not meet either criteria at the final analysis. These trials would be
@@ -128,21 +187,20 @@ early stopping criteria have been defined.
 
 It is possible to specify overlapping early success and early futility criteria at
 an interim, but it is not possible to stop
-for both success and futility at the same time. The FACTS design
-engines will stop the trial but the user should not rely on one or
-other outcome taking precedence. It is not considered good practice
-to have success and futility rules that could both be true, so FACTS
-does not <span class="custom-tooltip"> guarantee a “tie break” rule <span class="tooltip-text">As of FACTS 7.1 early futility will
-be the result if both early success and early futility criteria are met.</span> </span>.
+for both success and futility at the same time. If both rules are met at the same
+interim, the trial stops for futility. This is the same “tie break” as at the final
+evaluation. It is not considered good practice to have success and futility rules
+that could both be true, so it is better to write rules that cannot overlap than to
+rely on the tie break.
 
 In the output files there are columns labeled “Success <QOI>”
 and “Futile <QOI>” indicating whether any decision criteria
 became true, and “Success Combined” and “Futile Combined” indicating
-if all the criteria for a success or futility determination have
-been met. If both sets of criteria are met simultaneously, FACTS
-will only flag one of “Success Combined” and “Futile Combined” as
-being met, corresponding to how the outcome of the trial has been
-flagged.
+if the complete success or futility rule has
+been met. If both rules are met simultaneously, FACTS
+will only flag “Futile Combined” as being met, corresponding to the outcome
+of the trial. The early success time is still
+reported in this case, because the early success rule was met.
 
 ![An interim evaluation tab within the success futility tab. The selected interim evaluation tab controls the interim analysis decisions at the 3^rd^ interim analysis and all later interims.](../coreUGattachments/CoreUserGuide/media/image53.png){#fig-finaleval}
 
@@ -152,21 +210,50 @@ have already been entered on another tab before editing them.
 
 The user specifies:
 
--   Whether early stopping for futility or success is to be allowed by
-    selecting the “Futility criteria” or “Success criteria”
+-   Whether early stopping for futility or success is to be allowed, by
+    checking “Early Futility Criteria” or “Early Success Criteria”.
 
--   The stopping rules are specified, by selecting the QOI to be tested,
-    the direction of the comparison and the threshold value for the
-    criteria to be met, as in the Final Evaluation tab above.
+-   The rule for each type of stopping that is allowed, as described in
+    [Specifying a Rule](#specifying-a-rule). The rules for stopping for
+    success and for futility are independent of each other.
 
--   The user can specify whether, if multiple criteria have been
-    specified, they all need to be meet (Criteria combined using “AND”)
-    or only any one of them needs to be met (Criteria combined using
-    “OR”). These are specified independently for stopping for success
-    and for futility.
+-   In a design that uses arm dropping, whether arms can be dropped at the
+    interim (see [Evaluate Arm Dropping](#evaluate-arm-dropping)).
 
--   If stopping is allowed, the user specifies what the minimum amount
-    of information (using the information type specified on the Interims
-    tab). This can be specified both in overall terms and information on
-    specific doses. If multiple minimum-information criteria are
-    specified they must all be met for the QOI criteria to be evaluated.
+## Requiring a minimum amount of information
+
+To prevent a rule from being met before enough data have been collected, make the amount
+of data part of the rule:
+
+1.  On the Quantities of Interest tab, create an
+    [operational QOI](../qois/index.qmd#operational-quantities), such as the number of
+    subjects enrolled, or the number of subjects complete at a visit.
+
+2.  Create a decision QOI from it. The decision QOI can use the total over all arms (for example
+    “Num. Enrolled; d=Combined across all arms”), a specific arm, or a target dose.
+
+3.  Check “Enable advanced features” and add the decision QOI to the rule
+    as another criterion, in an AND group with the efficacy criteria.
+
+::: {.callout-warning}
+Versions of FACTS before 8.0 had separate “minimum information” settings for the early
+stopping rules. These no longer exist. When a design from one of those versions is opened,
+its minimum information settings are deleted, and the requirement must be added to the rules
+as described above. Otherwise the trial can stop earlier than it did in the
+older version. The FACTS application shows a warning when it deletes these settings, but there is
+no warning when a design is run from the command line with FLFLL.
+:::
+
+## Evaluate Arm Dropping
+
+If the allocation method is [Arm Dropping](allocation.qmd#arm-dropping), each interim tab
+has an “Evaluate Arm Dropping” check box, which is checked by default. The arm dropping
+rules on the Allocation tab are only applied at an interim if this box is checked on the
+tab that applies to that interim.
+
+Like the stopping rules, the setting applies to all subsequent interims until the next interim
+that has a tab of its own. For example, to start dropping arms at the third interim, uncheck the box
+on the Interim 1 tab, then create a tab for interim 3 and leave the box checked there. (Use
+“Copy From:” on the new tab if the early stopping rules should not change.)
+
+Unchecking the box does not bring back any arm that has already been dropped.

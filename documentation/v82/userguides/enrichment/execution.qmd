@@ -191,12 +191,21 @@ of dropout rate slightly differently than the time-to-event engine.
 In the Continuous and Dichotomous engines, the following options for dropouts exist:
 
 - Having no dropout modelling (“No Dropouts”);
-- Specifying dropouts as a fraction of all patients per visit (“Dropouts
-  per visit”);
+- Specifying the dropout probability at each visit (“Dropouts per
+  visit”);
 - Specifying dropouts for each arm and visit (“Dropouts per arm and
   visit”).
 - Specifying dropouts for each group, arm and visit (“Dropouts per
   group, arm and visit”).
+
+The value for a visit is the probability that a subject who is still in the
+trial drops out before that visit. The total dropout rate is
+$1 - \prod_{v=1}^{V}(1 - \pi_v)$. For example, with a value of 0.05 at each of 4
+visits, 18.5% of the subjects drop out.
+
+The time of the dropout is halfway between the last visit made and the first
+visit missed. The subject is treated as a dropout in the analysis from the time
+that the first missed visit is due. Until then the subject is treated like any other subject in follow-up.
 
 **Missing Data** - A subject that drops out after the first visit will
 contribute to the Bayesian modeling and frequentist analysis. Final
